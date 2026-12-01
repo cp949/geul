@@ -15,6 +15,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const execFileAsync = promisify(execFile);
 
+// 저장소 전체 eslint는 단독 실행이 약 11초다. 전체 테스트와 동시에 돌면 CPU
+// 경합으로 30초를 넘는다.
+const eslintTestTimeoutMs = 90_000;
+
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const eslintBin = fileURLToPath(
   new URL("../node_modules/.bin/eslint", import.meta.url),
@@ -112,17 +116,25 @@ describe("워크트리 안에서 실행하는 eslint lint", () => {
     }
   }, 30_000);
 
-  it("워크트리 자신의 루트에서 실행하면 워크트리 파일을 정상적으로 검사한다", async () => {
-    const result = await runEslintCheck(fixturePath);
+  it(
+    "워크트리 자신의 루트에서 실행하면 워크트리 파일을 정상적으로 검사한다",
+    async () => {
+      const result = await runEslintCheck(fixturePath);
 
-    expect(result.output).not.toContain("No files matching the pattern");
-    expect(result.exitCode).toBe(0);
-  }, 30_000);
+      expect(result.output).not.toContain("No files matching the pattern");
+      expect(result.exitCode).toBe(0);
+    },
+    eslintTestTimeoutMs,
+  );
 
-  it("메인 저장소 루트에서 실행하면 워크트리 하위를 계속 제외한다", async () => {
-    const result = await runEslintCheck(repoRoot);
+  it(
+    "메인 저장소 루트에서 실행하면 워크트리 하위를 계속 제외한다",
+    async () => {
+      const result = await runEslintCheck(repoRoot);
 
-    expect(result.output).not.toContain(".worktrees");
-    expect(result.exitCode).toBe(0);
-  }, 30_000);
+      expect(result.output).not.toContain(".worktrees");
+      expect(result.exitCode).toBe(0);
+    },
+    eslintTestTimeoutMs,
+  );
 });
