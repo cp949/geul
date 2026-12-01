@@ -4,8 +4,10 @@
  * `packages/*`의 dist JS 전량(목록은 workspace-roots 열거에서 파생)을 공식
  * browser floor Chrome 75(ADR-0008) 기준으로 검사한다. 1순위 도구였던
  * check-es-compat은 npm에서 deprecated이고 EOL인 eslint@8에 고정돼 있으며
- * ESM 산출물을 지원하지 않아(업스트림 issue #69), 계획서의 폴백대로 eslint +
- * eslint-plugin-es-x 직접 구성을 쓴다.
+ * ESM 산출물을 지원하지 않아(업스트림 issue #69), 계획서의 폴백대로 린터 +
+ * eslint-plugin-es-x 직접 구성을 쓴다. 린터는 oxlint이고 es-x는 oxlint의 JS
+ * 플러그인(alpha, semver 비보장)으로 읽는다. oxlint 버전을 올리면
+ * `tests/check-escompat.test.ts`로 검출력을 확인한다.
  *
  * "Chrome >= 75" 기준의 인코딩: es-x의 restrict-to-es2019 프리셋(Chrome
  * 73+가 ES2019 전량을 지원하므로 floor의 안전 하한)을 기본으로 깔고,
@@ -24,21 +26,32 @@
  *
  * 게이트 자신의 계약 — 대상 파생이 조용히 좁아지지 않는가, 검출력(aggressive
  * 모드·규칙 구성)이 죽지 않는가 — 은 `tests/check-escompat.test.ts`가 진다.
- * 그래서 대상 파생과 ESLint 구성을 export하고, 직접 실행일 때만 게이트를
+ * 그래서 대상 파생과 lint 함수를 export하고, 직접 실행일 때만 게이트를
  * 돌린다.
  */
 
-import { readdirSync, realpathSync } from "node:fs";
-import { join, relative, resolve, sep } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { ESLint } from "eslint";
 import esX from "eslint-plugin-es-x";
 
 import { workspacePackageDirectories } from "./workspace-roots.mjs";
 
 const workspaceRoot = resolve(import.meta.dirname, "..");
+const require = createRequire(import.meta.url);
 
 /**
  * 검사 대상 dist 디렉터리 — 배포 라이브러리(`packages/*`)의 dist 전량이다.
@@ -63,7 +76,7 @@ export const escompatDistDirectories = (repoRoot) => {
  * 지원하는 기능 — floor 기준으로는 허용이 맞아 규칙을 해제한다.
  * 값은 MDN browser-compat-data의 최초 지원 Chrome 버전이다.
  *
- * @type {import("eslint").Linter.RulesRecord}
+ * @type {Record<string, "off">}
  */
 const allowedBelowFloorRules = {
   "es-x/no-bigint": "off", // Chrome 67
@@ -86,41 +99,121 @@ const allowedBelowFloorRules = {
  * 해제해도 잃는 것이 없다.
  */
 const collisionPronePattern = /^es-x\/no-(?:iterator|set)-prototype-/;
-/** @type {import("eslint").Linter.RulesRecord} */
+/** @type {Record<string, "off">} */
 const collisionRuleOverrides = Object.fromEntries(
   Object.keys(esX.configs["flat/restrict-to-es2019"].rules ?? {})
     .filter((ruleId) => collisionPronePattern.test(ruleId))
     .map((ruleId) => [ruleId, /** @type {const} */ ("off")]),
 );
 
+/** 게이트가 쓰는 oxlint 구성. es-x 규칙은 프리셋에서 파생한다. */
+const escompatOxlintConfig = () => ({
+  jsPlugins: [require.resolve("eslint-plugin-es-x")],
+  // oxlint 내장 규칙은 끄고 es-x만 돌린다.
+  categories: { correctness: "off" },
+  // es-x의 prototype 메서드 규칙은 기본 모드에서 receiver 타입을 정적으로
+  // 알 때만 보고한다 — 배열 리터럴 `[].findLast()`는 잡지만 변수 receiver
+  // `transactions.findLast()`(원래 버그 패턴)는 통과시킨다(실측). dist JS엔
+  // 타입 정보가 없으므로 aggressive로 모든 member call을 보고하게 한다.
+  settings: { "es-x": { aggressive: true } },
+  rules: {
+    ...esX.configs["flat/restrict-to-es2019"].rules,
+    ...collisionRuleOverrides,
+    ...allowedBelowFloorRules,
+  },
+});
+
 /**
- * 게이트가 쓰는 ESLint 인스턴스. `tests/check-escompat.test.ts`가 같은
- * 구성으로 위반 seed를 lint해 검출력이 살아 있는지 고정한다.
+ * oxlint에는 인라인 설정을 끄는 옵션이 없다. dist 안의 disable 주석(업스트림
+ * 번들 잔재 포함)이 게이트를 뚫지 못하게, 검사용 사본에서 지시어를 깨뜨린다.
+ * 길이를 유지해 줄·열 번호를 보존한다.
  *
- * @returns {ESLint}
+ * @param {string} source
  */
-export const createEscompatESLint = () =>
-  new ESLint({
-    cwd: workspaceRoot,
-    // 저장소의 다른 eslint 설정을 찾지 않고 아래 baseConfig만 쓴다.
-    overrideConfigFile: true,
-    // dist 안의 eslint-disable 주석(업스트림 번들 잔재 포함)이 게이트를
-    // 뚫지 못하게 인라인 설정을 무시한다.
-    allowInlineConfig: false,
-    baseConfig: [
-      esX.configs["flat/restrict-to-es2019"],
-      {
-        languageOptions: { ecmaVersion: "latest", sourceType: "module" },
-        // es-x의 prototype 메서드 규칙은 기본 모드에서 receiver 타입을
-        // 정적으로 알 때만 보고한다 — 배열 리터럴 `[].findLast()`는 잡지만
-        // 변수 receiver `transactions.findLast()`(원래 버그 패턴)는
-        // 통과시킨다(실측). dist JS엔 타입 정보가 없으므로 aggressive로
-        // 모든 member call을 보고하게 한다.
-        settings: { "es-x": { aggressive: true } },
-        rules: { ...collisionRuleOverrides, ...allowedBelowFloorRules },
-      },
-    ],
-  });
+const neutralizeInlineDirectives = (source) =>
+  source.replace(/(eslint|oxlint)-(?=disable|enable)/g, "$1_");
+
+/**
+ * @typedef {object} EscompatDiagnostic
+ * @property {string} file `rootDirectory` 상대 경로
+ * @property {number} line
+ * @property {number} column
+ * @property {string} ruleId 파싱 오류는 빈 문자열
+ * @property {string} message
+ */
+
+/**
+ * 파일들을 게이트 구성으로 lint한다. `tests/check-escompat.test.ts`가 같은
+ * 함수로 위반 seed를 lint해 검출력이 살아 있는지 고정한다.
+ *
+ * 원본 대신 임시 디렉터리의 사본을 검사한다. disable 주석을 깨뜨려야 하고,
+ * dist는 `.gitignore` 대상이라 제자리에서는 oxlint가 건너뛸 수 있다.
+ *
+ * @param {string} rootDirectory 사본의 상대 경로 기준
+ * @param {string[]} files `rootDirectory` 아래의 절대 경로
+ * @returns {EscompatDiagnostic[]}
+ */
+export const lintEscompatFiles = (rootDirectory, files) => {
+  const scratch = mkdtempSync(join(tmpdir(), "geul-escompat-"));
+  try {
+    const sources = join(scratch, "sources");
+    for (const file of files) {
+      const copy = join(sources, relative(rootDirectory, file));
+      mkdirSync(dirname(copy), { recursive: true });
+      writeFileSync(
+        copy,
+        neutralizeInlineDirectives(readFileSync(file, "utf8")),
+      );
+    }
+    const configPath = join(scratch, "oxlintrc.json");
+    writeFileSync(configPath, JSON.stringify(escompatOxlintConfig()));
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        join(dirname(require.resolve("oxlint/package.json")), "bin", "oxlint"),
+        "--config",
+        configPath,
+        "--disable-nested-config",
+        "--no-ignore",
+        "--format=json",
+        ".",
+      ],
+      { cwd: sources, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 },
+    );
+
+    /** @type {{ number_of_files: number, diagnostics: any[] }} */
+    let report;
+    try {
+      report = JSON.parse(result.stdout);
+    } catch {
+      throw new Error(
+        `oxlint 출력을 읽지 못했다.\n${result.stdout}${result.stderr}`,
+      );
+    }
+    // PIT-0027 — oxlint가 일부를 건너뛰면 검사 없이 통과한다.
+    if (report.number_of_files !== files.length) {
+      throw new Error(
+        `oxlint가 ${files.length}개 중 ${report.number_of_files}개만 검사했다.`,
+      );
+    }
+    if (result.status !== 0 && report.diagnostics.length === 0) {
+      throw new Error(`oxlint가 진단 없이 실패했다.\n${result.stderr}`);
+    }
+    return report.diagnostics.map((diagnostic) => ({
+      file: diagnostic.filename,
+      line: diagnostic.labels[0]?.span.line ?? 0,
+      column: diagnostic.labels[0]?.span.column ?? 0,
+      ruleId: String(diagnostic.code ?? "").replace(
+        /^es-x\((.*)\)$/,
+        "es-x/$1",
+      ),
+      message: diagnostic.message,
+    }));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
 
 /**
  * dist 아래의 배포 JS 파일(.js/.mjs/.cjs)을 재귀 열거한다.
@@ -144,7 +237,7 @@ function listDistJsFiles(directory) {
     .sort();
 }
 
-const runGate = async () => {
+const runGate = () => {
   /** @type {string[]} */
   const targetFiles = [];
   let missingDist = false;
@@ -167,17 +260,13 @@ const runGate = async () => {
     process.exit(1);
   }
 
-  const eslint = createEscompatESLint();
-  const results = await eslint.lintFiles(targetFiles);
-  const errorCount = results.reduce(
-    (sum, result) => sum + result.errorCount + result.warningCount,
-    0,
-  );
-  if (errorCount > 0) {
-    const formatter = await eslint.loadFormatter("stylish");
-    console.error(await formatter.format(results));
+  const diagnostics = lintEscompatFiles(workspaceRoot, targetFiles);
+  if (diagnostics.length > 0) {
+    for (const { file, line, column, ruleId, message } of diagnostics) {
+      console.error(`${file}:${line}:${column} ${message} ${ruleId}`);
+    }
     console.error(
-      `[check:escompat] Chrome 75 미지원 사용 ${errorCount}건 — 실패`,
+      `[check:escompat] Chrome 75 미지원 사용 ${diagnostics.length}건 — 실패`,
     );
     process.exit(1);
   }
@@ -196,5 +285,5 @@ const isDirectRun =
   realpathSync(process.argv[1]) ===
     realpathSync(fileURLToPath(import.meta.url));
 if (isDirectRun) {
-  await runGate();
+  runGate();
 }

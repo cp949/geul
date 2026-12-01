@@ -619,9 +619,7 @@ describe("uploadMediaFile — 로컬 프리뷰 폴백(콜백 미등록, RD-001 D
     const position = findBlockPosition(tiptap.state.doc, "m-1");
     const node = position === null ? null : tiptap.state.doc.nodeAt(position);
     expect(typeof node?.attrs.localPreviewUrl).toBe("string");
-    expect((node?.attrs.localPreviewUrl as string).startsWith("blob:")).toBe(
-      true,
-    );
+    expect(node?.attrs.localPreviewUrl).toMatch(/^blob:/);
     expect(node?.attrs.localPreviewFile).toBe(file);
 
     // 로컬 프리뷰는 model에 왕복하지 않는다(RD-001 조건 4·ADR 0015).

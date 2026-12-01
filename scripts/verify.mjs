@@ -284,7 +284,17 @@ function runFailed(state) {
   const changed = changedFilesSince(state.base);
 
   for (const [name, pattern, fullScript, tool] of /** @type {const} */ ([
-    ["lint", LINT_EXTENSIONS, "lint", ["exec", "eslint", "--no-warn-ignored"]],
+    [
+      "lint",
+      LINT_EXTENSIONS,
+      "lint",
+      [
+        "exec",
+        "oxlint",
+        "--report-unused-disable-directives",
+        "--no-error-on-unmatched-pattern",
+      ],
+    ],
     [
       "format:check",
       FORMAT_EXTENSIONS,

@@ -282,7 +282,11 @@ const workspaceRootsImport =
 // 모듈을 import할 이유가 없고, 억지 import는 미사용 import가 된다. 사람이
 // 판단해 예외로 뺀 것이다. 사본 탐지 단언은 이 스크립트도 그대로 훑으므로
 // 목록 리터럴이 생기면 그쪽에서 잡힌다. 새 항목은 같은 판단을 거쳐서만 더한다.
-const workspaceFreeScriptPaths = ["scripts/verify.mjs"];
+// oxlint JS 플러그인은 AST 규칙만 정의하고 workspace를 열거하지 않는다.
+const workspaceFreeScriptPaths = [
+  "scripts/oxlint/dom-instanceof-plugin.mjs",
+  "scripts/verify.mjs",
+];
 
 /**
  * `git ls-files scripts`로 발견한 `.mjs` 중 루트 목록을 소유하는 모듈 자신을 뺀

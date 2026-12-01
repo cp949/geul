@@ -1,0 +1,157 @@
+// @cp949/geul 워크스페이스 전체를 한 번에 검사하는 루트 설정이다.
+// 패키지별 설정은 두지 않는다.
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "jsPlugins": ["./scripts/oxlint/dom-instanceof-plugin.mjs"],
+  // 카테고리로 켜지 않고 규칙을 하나씩 적는다. oxlint를 올려도 검사 범위가
+  // 저절로 바뀌지 않는다.
+  "categories": { "correctness": "off" },
+  "env": { "builtin": true, "node": true },
+  "ignorePatterns": [
+    ".worktrees/**",
+    "_tmp/**",
+    "_works/**",
+    "**/.turbo/**",
+    "**/.vite/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/playwright-report/**",
+    "**/test-results/**"
+  ],
+  "rules": {
+    "for-direction": "error",
+    "no-async-promise-executor": "error",
+    "no-case-declarations": "error",
+    "no-compare-neg-zero": "error",
+    "no-cond-assign": "error",
+    "no-constant-binary-expression": "error",
+    "no-constant-condition": "error",
+    "no-control-regex": "error",
+    "no-debugger": "error",
+    "no-delete-var": "error",
+    "no-dupe-else-if": "error",
+    "no-duplicate-case": "error",
+    "no-empty": "error",
+    "no-empty-character-class": "error",
+    "no-empty-pattern": "error",
+    "no-empty-static-block": "error",
+    "no-ex-assign": "error",
+    "no-extra-boolean-cast": "error",
+    "no-fallthrough": "error",
+    "no-global-assign": "error",
+    "no-invalid-regexp": "error",
+    "no-irregular-whitespace": "error",
+    "no-loss-of-precision": "error",
+    "no-misleading-character-class": "error",
+    "no-nonoctal-decimal-escape": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "no-self-assign": "error",
+    "no-shadow-restricted-names": "error",
+    "no-sparse-arrays": "error",
+    "no-unassigned-vars": "error",
+    "no-unexpected-multiline": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-optional-chaining": "error",
+    "no-unused-labels": "error",
+    "no-unused-private-class-members": "error",
+    "no-useless-assignment": "error",
+    "no-useless-backreference": "error",
+    "no-useless-catch": "error",
+    "no-useless-escape": "error",
+    "preserve-caught-error": "error",
+    "require-yield": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-array-constructor": "error",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-declaration-merging": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/no-unused-expressions": "error",
+    // oxlint 기본값은 `_` 접두 이름을 봐준다. 예외 없이 보고한다.
+    "typescript/no-unused-vars": [
+      "error",
+      {
+        "varsIgnorePattern": "a^",
+        "argsIgnorePattern": "a^",
+        "caughtErrorsIgnorePattern": "a^",
+        "destructuredArrayIgnorePattern": "a^"
+      }
+    ],
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    "typescript/triple-slash-reference": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.{ts,tsx,mts,cts}"],
+      "rules": {
+        "no-var": "error",
+        "prefer-const": "error",
+        "prefer-rest-params": "error",
+        "prefer-spread": "error"
+      }
+    },
+    {
+      // TypeScript 파일의 미정의 이름은 tsc가 잡는다.
+      "files": ["**/*.{js,jsx,mjs,cjs}"],
+      "rules": {
+        "constructor-super": "error",
+        "getter-return": "error",
+        "no-class-assign": "error",
+        "no-const-assign": "error",
+        "no-dupe-class-members": "error",
+        "no-dupe-keys": "error",
+        "no-func-assign": "error",
+        "no-import-assign": "error",
+        "no-new-native-nonconstructor": "error",
+        "no-obj-calls": "error",
+        "no-redeclare": "error",
+        "no-setter-return": "error",
+        "no-this-before-super": "error",
+        "no-undef": "error",
+        "no-unreachable": "error",
+        "no-unsafe-negation": "error",
+        "no-with": "error"
+      }
+    },
+    {
+      // React를 쓰는 패키지에만 hooks 규칙을 켠다. React Compiler 대비
+      // 규칙(refs, set-state-in-effect, immutability 등)은 켜지 않는다.
+      "files": [
+        "packages/react/**/*.{ts,tsx}",
+        "apps/demo/**/*.{ts,tsx}",
+        "apps/showcase/**/*.{ts,tsx}"
+      ],
+      "plugins": ["typescript", "react"],
+      "env": { "browser": true },
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn"
+      }
+    },
+    {
+      // Issue #271·#272 — 전역 DOM 생성자 instanceof는 iframe 문서 노드에서
+      // 틀린다. test 파일과 apps는 대상이 아니다.
+      "files": [
+        "packages/core/src/**/*.ts",
+        "packages/react/src/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "geul/no-dom-instanceof": "error"
+      }
+    }
+  ]
+}

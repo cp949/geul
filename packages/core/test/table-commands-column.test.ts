@@ -63,7 +63,9 @@ describe("표에 열을 삽입한다", () => {
     // 순서도 그 열을 첫 번째 형제 노드로 배치해야 한다(저장 배열 append 순서가 아니라).
     const firstRowCells = table?.content?.[0]?.content ?? [];
     expect(firstRowCells).toHaveLength(3);
-    const newColumnId = (table?.attrs?.columns as { id: string }[])[0]?.id;
+    const columns = table?.attrs?.columns as { id: string }[] | undefined;
+    const newColumnId = columns?.[0]?.id;
+    expect(newColumnId).toEqual(expect.any(String));
     expect(firstRowCells[0]?.attrs?.columnId).toBe(newColumnId);
     expect(firstRowCells[1]?.attrs?.columnId).toBe("col-1");
     expect(firstRowCells[2]?.attrs?.columnId).toBe("col-2");

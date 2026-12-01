@@ -558,9 +558,7 @@ describe("업로드 콜백 미등록 — 로컬 프리뷰(Issue #168 roadmap RD-
     const pos = findBlockPosition(tiptap.state.doc, "id-1");
     const node = pos === null ? null : tiptap.state.doc.nodeAt(pos);
     expect(typeof node?.attrs.localPreviewUrl).toBe("string");
-    expect((node?.attrs.localPreviewUrl as string).startsWith("blob:")).toBe(
-      true,
-    );
+    expect(node?.attrs.localPreviewUrl).toMatch(/^blob:/);
     expect(node?.attrs.localPreviewFile).toBe(file);
     // RD-001 DELTA-01의 모델 왕복 제외 보증(media-block-codec.test.ts)이
     // 실제 삽입 경로에서도 성립함을 여기서 다시 확인한다 — model에는

@@ -1,5 +1,5 @@
 /**
- * eslint.config.js의 `.worktrees` 무시 패턴이 git worktree 격리 작업에서도
+ * .oxlintrc.json의 `.worktrees` 무시 패턴이 git worktree 격리 작업에서도
  * 올바르게 동작하는지 확인하는 테스트(구 biome.json 대상 테스트를 도구
  * 교체에 맞춰 옮김).
  * 워크트리 자신의 내부에서 실행한 lint가 자기 파일을 정상적으로 검사하는지,
@@ -15,13 +15,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const execFileAsync = promisify(execFile);
 
-// 저장소 전체 eslint는 단독 실행이 약 11초다. 전체 테스트와 동시에 돌면 CPU
-// 경합으로 30초를 넘는다.
-const eslintTestTimeoutMs = 90_000;
+// 저장소 전체 lint는 단독 실행이 몇 초다. 전체 테스트와 동시에 돌면 CPU
+// 경합으로 몇 배 걸린다.
+const lintTestTimeoutMs = 90_000;
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
-const eslintBin = fileURLToPath(
-  new URL("../node_modules/.bin/eslint", import.meta.url),
+const oxlintBin = fileURLToPath(
+  new URL("../node_modules/oxlint/bin/oxlint", import.meta.url),
 );
 const fixturePath = fileURLToPath(
   new URL(
@@ -36,29 +36,37 @@ const untrackedFixtureDirPath = fileURLToPath(
 );
 
 /**
- * 지정한 cwd에서 `eslint .`를 실행하고 exit code와 표준출력·표준에러를
- * 합쳐서 돌려준다. eslint는 lint 위반이 있으면 exit code 1로, 설정 오류나
- * 대상 0건 같은 구조적 실패는 exit code 2로 종료하므로, 이를 예외가 아니라
- * 정상적인 결과값으로 다룬다.
+ * 지정한 cwd에서 저장소 lint를 실행하고 exit code, 검사한 파일 수와 진단이
+ * 난 파일 목록을 돌려준다. oxlint는 lint 위반이 있으면 exit code 1로
+ * 끝나므로, 이를 예외가 아니라 정상적인 결과값으로 다룬다.
  */
-const runEslintCheck = async (cwd: string) => {
-  try {
-    const { stdout, stderr } = await execFileAsync(eslintBin, ["."], { cwd });
-    return { exitCode: 0, output: `${stdout}${stderr}` };
-  } catch (error) {
-    const commandError = error as {
-      code: number;
-      stdout: string;
-      stderr: string;
-    };
-    return {
-      exitCode: commandError.code,
-      output: `${commandError.stdout}${commandError.stderr}`,
-    };
-  }
+const runLintCheck = async (cwd: string) => {
+  const run = async () => {
+    try {
+      const { stdout } = await execFileAsync(
+        process.execPath,
+        [oxlintBin, "--format=json"],
+        { cwd, maxBuffer: 64 * 1024 * 1024 },
+      );
+      return { exitCode: 0, stdout };
+    } catch (error) {
+      const commandError = error as { code: number; stdout: string };
+      return { exitCode: commandError.code, stdout: commandError.stdout };
+    }
+  };
+  const { exitCode, stdout } = await run();
+  const report = JSON.parse(stdout) as {
+    number_of_files: number;
+    diagnostics: { filename: string }[];
+  };
+  return {
+    exitCode,
+    fileCount: report.number_of_files,
+    diagnosticFiles: report.diagnostics.map(({ filename }) => filename),
+  };
 };
 
-describe("워크트리 안에서 실행하는 eslint lint", () => {
+describe("워크트리 안에서 실행하는 oxlint lint", () => {
   beforeAll(async () => {
     await execFileAsync(
       "git",
@@ -119,22 +127,28 @@ describe("워크트리 안에서 실행하는 eslint lint", () => {
   it(
     "워크트리 자신의 루트에서 실행하면 워크트리 파일을 정상적으로 검사한다",
     async () => {
-      const result = await runEslintCheck(fixturePath);
+      const result = await runLintCheck(fixturePath);
 
-      expect(result.output).not.toContain("No files matching the pattern");
+      // 대상 0건이면 검사 없이 통과한다.
+      expect(result.fileCount).toBeGreaterThan(1_000);
       expect(result.exitCode).toBe(0);
     },
-    eslintTestTimeoutMs,
+    lintTestTimeoutMs,
   );
 
   it(
     "메인 저장소 루트에서 실행하면 워크트리 하위를 계속 제외한다",
     async () => {
-      const result = await runEslintCheck(repoRoot);
+      // 워크트리에 위반 파일을 두어, 제외가 풀리면 진단이 나게 한다.
+      await writeFile(join(fixturePath, "lint-violation.ts"), "debugger;\n");
 
-      expect(result.output).not.toContain(".worktrees");
+      const result = await runLintCheck(repoRoot);
+
+      expect(
+        result.diagnosticFiles.filter((file) => file.includes(".worktrees")),
+      ).toEqual([]);
       expect(result.exitCode).toBe(0);
     },
-    eslintTestTimeoutMs,
+    lintTestTimeoutMs,
   );
 });

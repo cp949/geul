@@ -16,6 +16,21 @@ allowBuilds:
   # require.resolve로 먼저 찾을 때만 쓰는 fallback이다. postinstall 미실행 상태에서
   # `bin/esbuild --version`이 정상 출력됨을 실측 확인했다 — 실행 허가가 불필요해 거부한다.
   esbuild: false
+# es-x는 oxlint의 JS 플러그인으로만 읽는다. eslint peer를 optional로 낮춰
+# 자동 설치를 막는다.
+packageExtensions:
+  eslint-plugin-es-x:
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+  eslint-type-tracer:
+    peerDependenciesMeta:
+      eslint:
+        optional: true
+  '@eslint-community/eslint-utils':
+    peerDependenciesMeta:
+      eslint:
+        optional: true
 patchedDependencies:
   micromark-extension-gfm-table@2.1.1: patches/micromark-extension-gfm-table@2.1.1.patch
   playwright-core@1.65.1: patches/playwright-core@1.65.1.patch
