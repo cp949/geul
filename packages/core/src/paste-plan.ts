@@ -3,6 +3,7 @@ import {
   type Block,
   type DocumentBlock,
   type IdFactory,
+  isNestableBlockType,
   MAX_NESTING_DEPTH,
   type ParagraphBlock,
 } from "@cp949/geul-model";
@@ -126,34 +127,46 @@ const reassignNonTableBlockIds = (
     };
   });
 
-// 선택이 자식 없는 paragraph의 내용 전체(빈 줄 포함)면 그 paragraph를 담은
-// blockContainer를 붙여넣은 블록으로 바꾸는 transaction을 만든다. 아니면
-// null이다. insertContent는 빈 텍스트블록만 넓혀 바꾸는데 그 자리는
-// blockContainer 안이라 형제 블록이 들어가지 못하고 빈 줄이 위에 남는다.
-const buildReplaceLineTransaction = (
+// 텍스트블록 맨 앞에서 시작하는 같은 블록 선택에 블록을 넣는 transaction을
+// 만든다. 대상이 아니면 null이다. insertContent는 이 자리에서 블록을 갈라 빈
+// head를 위에 남긴다. 빈 paragraph는 blockContainer 안이라 형제 블록으로
+// 교체하지 못해 그대로 남는다.
+// - 자식 없는 paragraph의 내용 전체(빈 줄 포함): 그 blockContainer를 교체한다.
+// - 뒤에 글이 남는 선택: 선택을 지우고 blockContainer 앞에 넣는다. 원래 블록은
+//   타입·id·자식을 유지한다.
+const buildLineStartTransaction = (
   state: EditorState,
   nodes: TiptapJsonNode[],
 ): Transaction | null => {
   const { selection } = state;
   if (!(selection instanceof TextSelection)) return null;
   const { $from, $to } = selection;
-  if (!$from.sameParent($to) || $from.parent.type.name !== "paragraph") {
-    return null;
-  }
-  if ($from.parentOffset !== 0) return null;
-  if ($to.parentOffset !== $from.parent.content.size) return null;
+  if (!$from.sameParent($to) || $from.parentOffset !== 0) return null;
+  if (!isNestableBlockType($from.parent.type.name)) return null;
   const containerDepth = $from.depth - 1;
   const container = $from.node(containerDepth);
-  if (container.type.name !== "blockContainer" || container.childCount !== 1) {
-    return null;
-  }
+  if (container.type.name !== "blockContainer") return null;
+  const keepsText = $to.parentOffset < $from.parent.content.size;
+  const replacesLine =
+    !keepsText &&
+    $from.parent.type.name === "paragraph" &&
+    container.childCount === 1;
+  if (!keepsText && !replacesLine) return null;
+
   const inserted = Fragment.from(
     clampDepth(nodes, modelDepthAtPasteTarget($from)).map((node) =>
       state.schema.nodeFromJSON(node),
     ),
   );
   const from = $from.before(containerDepth);
-  const tr = state.tr.replaceWith(from, $from.after(containerDepth), inserted);
+  const tr = state.tr;
+  if (replacesLine) {
+    tr.replaceWith(from, $from.after(containerDepth), inserted);
+  } else {
+    // 삭제는 텍스트블록 안이라 container 앞 위치가 바뀌지 않는다.
+    if (!selection.empty) tr.delete($from.pos, $to.pos);
+    tr.insert(from, inserted);
+  }
   return tr
     .setSelection(Selection.near(tr.doc.resolve(from + inserted.size), -1))
     .setMeta("paste", true)
@@ -214,9 +227,9 @@ const planInsertBlocks = (
   nodes: TiptapJsonNode[],
 ): PastePlan => {
   if (nodes.length === 0) return { kind: "consume" };
-  const replaceLine = buildReplaceLineTransaction(state, nodes);
-  if (replaceLine !== null) {
-    return { kind: "dispatch", transaction: replaceLine };
+  const lineStart = buildLineStartTransaction(state, nodes);
+  if (lineStart !== null) {
+    return { kind: "dispatch", transaction: lineStart };
   }
   const placement = resolvePasteBlockPlacement(state.selection);
   if (placement !== null) {

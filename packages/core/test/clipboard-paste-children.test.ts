@@ -12,8 +12,9 @@
  * describe에 모았다. 평문 경로(#284)·drop(#285)·표 셀 안은 다루지 않는다. 평문
  * 경로는 clipboard-paste-plain-multiline.test.ts가 맡는다.
  *
- * C8은 구현 전에 측정한 결과를 특성화한다. 시작 캐럿의 빈 head(`p:`)와 중간
- * 캐럿의 분할은 자식 없는 블록에도 나오는 현행 baseline이다.
+ * C8은 구현 전에 측정한 결과를 특성화한다. 중간 캐럿의 분할은 자식 없는 블록에도
+ * 나오는 현행 baseline이다. 빈 문단과 시작 캐럿의 기대값은 빈 head를 남기지 않는
+ * 계약(스펙 7.3, 정정 2026-12-01)을 따른다.
  */
 import {
   type Block,
@@ -372,7 +373,7 @@ describe("자식 있는 블록 끝의 블록 붙여넣기(Issue #290)", () => {
         name: "자식 없는 블록의 시작",
         blocks: withoutChild,
         from: ["p1", 0],
-        expected: ["p:", "p:X", "p:Y", "p:abcd", "p:tail"],
+        expected: ["p:X", "p:Y", "p:abcd", "p:tail"],
       },
       {
         name: "자식 없는 블록의 중간",
@@ -400,7 +401,7 @@ describe("자식 있는 블록 끝의 블록 붙여넣기(Issue #290)", () => {
         name: "자식 있는 블록의 시작",
         blocks: withChild,
         from: ["p1", 0],
-        expected: ["p:", "p:X", "p:Y", "p:abcd[p:child]", "p:tail"],
+        expected: ["p:X", "p:Y", "p:abcd[p:child]", "p:tail"],
       },
       {
         name: "끝에서 끝나지 않는 같은 블록 범위",

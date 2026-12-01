@@ -3,6 +3,7 @@
  * 서식 있는 붙여넣기가 빈 줄을 남기거나 현재 줄을 쪼개지 않는지 검증한다.
  * - 빈 paragraph(또는 내용 전체를 선택한 paragraph)에 블록을 붙이면 그
  *   paragraph가 붙여넣은 블록으로 바뀐다.
+ * - 글이 있는 줄의 맨 앞에 블록을 붙이면 그 줄 바로 위에 빈 줄 없이 들어간다.
  * - html이 속성 없는 paragraph 하나면 서식을 유지한 채 현재 줄에 합친다.
  */
 import type { Block } from "@cp949/geul-model";
@@ -13,6 +14,7 @@ import { contentTextStart } from "./block-test-support.js";
 import { pasteData, pasteHtml } from "./clipboard-test-support.js";
 import {
   documentOf,
+  headingBlock,
   mountTiptapEditor,
   paragraphBlock,
   sequentialIds,
@@ -128,6 +130,75 @@ describe("빈 줄 붙여넣기", () => {
       id: "parent",
       children: [{ type: "heading" }, { id: "child" }],
     });
+  });
+});
+
+describe("줄 맨 앞 블록 붙여넣기", () => {
+  it.each<[string, Block, string]>([
+    ["paragraph", paragraphBlock("p1", "abcd"), "paragraph:abcd"],
+    ["heading", headingBlock("p1", 2, "abcd"), "heading:abcd"],
+    [
+      "자식 있는 paragraph",
+      paragraphBlock("p1", "abcd", [paragraphBlock("child", "c")]),
+      "paragraph:abcd",
+    ],
+  ])(
+    "%s 맨 앞에 붙이면 그 블록 위에 빈 줄 없이 들어간다",
+    (_label, block, kept) => {
+      const { editor, editable } = editorSelecting(
+        [block, paragraphBlock("tail", "tail")],
+        "p1",
+        0,
+      );
+
+      pasteHtml(editable, "<p>A</p><p>B</p>");
+
+      const blocks = editor.getDocument().blocks;
+      expect(outline(blocks)).toEqual([
+        "paragraph:A",
+        "paragraph:B",
+        kept,
+        "paragraph:tail",
+      ]);
+      // 원래 블록은 id와 자식을 그대로 가진다.
+      expect(blocks[2]).toEqual(block);
+    },
+  );
+
+  it("맨 앞에서 시작하는 범위는 지우고 남은 글 위에 넣는다", () => {
+    const { editor, editable, tiptap } = editorSelecting(
+      [paragraphBlock("p1", "abcd")],
+      "p1",
+      0,
+      2,
+    );
+
+    pasteHtml(editable, "<p>A</p><p>B</p>");
+    expect(outline(editor.getDocument().blocks)).toEqual([
+      "paragraph:A",
+      "paragraph:B",
+      "paragraph:cd",
+    ]);
+
+    tiptap.commands.undo();
+    expect(outline(editor.getDocument().blocks)).toEqual(["paragraph:abcd"]);
+  });
+
+  it("캐럿은 붙여넣은 내용 끝에 있다", () => {
+    const { editor, editable, tiptap } = editorSelecting(
+      [paragraphBlock("p1", "abcd")],
+      "p1",
+      0,
+    );
+
+    pasteHtml(editable, "<p>A</p><p>B</p>");
+    tiptap.commands.insertContent("!");
+
+    expect(outline(editor.getDocument().blocks)).toEqual([
+      "paragraph:A",
+      "paragraph:B!",
+      "paragraph:abcd",
+    ]);
   });
 });
 

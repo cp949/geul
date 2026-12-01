@@ -654,3 +654,28 @@ test("줄 중간에 span HTML을 붙이면 줄을 쪼개지 않고 합친다 @co
     { id: "p1", type: "paragraph", content: [{ text: "seA!ed" }] },
   ]);
 });
+
+test("글이 있는 줄 맨 앞에 두 블록 HTML을 붙이면 위에 빈 문단이 남지 않는다 @core", async ({
+  page,
+}) => {
+  const blocks = [
+    { id: "head", type: "paragraph", content: [{ text: "head" }] },
+    { id: "p1", type: "paragraph", content: [{ text: "abcd" }] },
+  ];
+  const editable = await importBlocks(page, blocks);
+  await selectRange(
+    page,
+    editable,
+    { id: "p1", offset: 0 },
+    { id: "p1", offset: 0 },
+  );
+
+  await editable.evaluate(dispatchPaste, { html: "<p>X</p><p>Y</p>" });
+
+  expect(await exportedBlocks(page)).toEqual([
+    blocks[0],
+    { id: expect.any(String), type: "paragraph", content: [{ text: "X" }] },
+    { id: expect.any(String), type: "paragraph", content: [{ text: "Y" }] },
+    blocks[1],
+  ]);
+});
