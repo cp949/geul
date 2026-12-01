@@ -17,18 +17,18 @@
     "prism-react-renderer": "2.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.1"
+    "react-router": "8.5.3"
   },
   "devDependencies": {
     "@lezer/highlight": "1.2.5",
-    "@lezer/javascript": "1.5.6",
+    "@lezer/javascript": "1.5.7",
     "@testing-library/react": "16.3.3",
-    "@testing-library/user-event": "14.6.10",
+    "@testing-library/user-event": "14.6.13",
     "highlight.js": "11.12.0",
     "lowlight": "3.3.0",
     "prismjs": "1.30.0",
     "refractor": "5.0.0",
     "shiki": "4.6.0",
-    "sugar-high": "2.6.4"
+    "sugar-high": "2.7.0"
   }
 }

@@ -50,8 +50,8 @@
     "unified": "11.0.5"
   },
   "devDependencies": {
-    "@csstools/css-tokenizer": "4.0.2",
+    "@csstools/css-tokenizer": "4.0.3",
     "@types/node": "22.20.1",
-    "hast-util-select": "6.0.4"
+    "hast-util-select": "6.0.5"
   }
 }
