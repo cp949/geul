@@ -19,3 +19,4 @@ oxlint에 없는 두 검사는 JS 플러그인으로 읽는다.
 - `eslint-plugin-es-x`와 그 의존성의 `eslint` peer는 `pnpm-workspace.yaml`의 `packageExtensions`로 optional 처리한다.
 - `.oxlintrc.json`은 카테고리를 끄고 규칙을 하나씩 적는다. 규칙 목록은 교체 시점의 ESLint 유효 설정에서 옮겼다. `no-octal`, `no-dupe-args`는 oxlint에 없다. ES module과 TypeScript에서는 파서나 tsc가 거절하는 구문이다.
 - 소스의 `eslint-disable-next-line` 주석은 oxlint가 그대로 읽는다.
+- ADR 0010의 `typescript` 6.x 고정은 해제한다. `typescript` 7은 `import`할 수 있는 안정 컴파일러 API가 없다. 저장소는 `tsc` CLI만 쓴다.

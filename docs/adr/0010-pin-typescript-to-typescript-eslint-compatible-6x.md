@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0021
 ---
 
 # typescript를 typescript-eslint와 호환되는 6.x에 고정한다
@@ -12,3 +12,7 @@ Geul은 `typescript`를 7.x(네이티브 Go 컴파일러) 대신 `typescript-esl
 - 재검토 트리거: TS 7.1(또는 이후 버전)이 재-import 가능한 컴파일러 API를 내고 `typescript-eslint`가 그 위에서 동작을 지원하면, 이 ADR을 갱신하거나 대체(superseded)한다.
 - pnpm·eslint-plugin-es-x·vitest 등 나머지 툴체인 업그레이드는 이 제약과 무관하게 독립적으로 진행할 수 있다(Issue [#157](https://github.com/cp949/geul/issues/157)이 실제로 그렇게 했다).
 - 근거 이력: 커밋 `fd21506`(2026-08-26, 최초 다운그레이드), Issue [#157](https://github.com/cp949/geul/issues/157)(2026-09-06, 재확인), `docs/history/20260906-04-issue157-toolchain-upgrade.md`.
+
+## 대체
+
+2026-12-01에 `typescript-eslint`를 제거했다(ADR 0021). 이 고정은 해제됐고 `typescript`는 7.0.2다.
