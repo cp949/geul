@@ -1,5 +1,14 @@
 # @cp949/geul-core
 
+## 0.4.1
+
+### Patch Changes
+
+- 03a424d: 빈 줄이나 글이 있는 줄의 맨 앞에 서식 있는 내용을 붙여넣으면 빈 블록이 위에 남던 결함을 고친다. 속성 없는 paragraph 하나짜리 HTML은 새 블록을 만들지 않고 현재 줄에 합친다.
+- 287b4c0: Tiptap(`@tiptap/core`·`@tiptap/pm`·`@tiptap/starter-kit`)을 3.35.1로 올린다.
+- @cp949/geul-io@0.4.1
+  - @cp949/geul-model@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

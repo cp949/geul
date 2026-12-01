@@ -1,5 +1,11 @@
 # @cp949/geul-io
 
+## 0.4.1
+
+### Patch Changes
+
+- @cp949/geul-model@0.4.1
+
 ## 0.4.0
 
 ### Minor Changes

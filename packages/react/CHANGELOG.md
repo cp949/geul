@@ -1,5 +1,14 @@
 # @cp949/geul-react
 
+## 0.4.1
+
+### Patch Changes
+
+- 8fb9f0e: `lucide-react`를 1.84.0으로 올린다.
+- Updated dependencies [03a424d]
+- Updated dependencies [287b4c0]
+  - @cp949/geul-core@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes
