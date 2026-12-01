@@ -107,9 +107,9 @@ const allowedDependencies = {
     dependencies: {
       "@cp949/geul-io": "workspace:*",
       "@cp949/geul-model": "workspace:*",
-      "@tiptap/core": "3.33.1",
-      "@tiptap/pm": "3.33.1",
-      "@tiptap/starter-kit": "3.33.1",
+      "@tiptap/core": "3.35.1",
+      "@tiptap/pm": "3.35.1",
+      "@tiptap/starter-kit": "3.35.1",
       "prosemirror-highlight": "0.16.0",
     },
     devDependencies: { "@types/node": "22.20.1" },
