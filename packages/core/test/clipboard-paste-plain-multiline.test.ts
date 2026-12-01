@@ -444,7 +444,7 @@ describe("여러 줄 평문 붙여넣기 배치(Issue #284)", () => {
       });
 
       const texts = outline(blocksOf(editor)).join("|");
-      expect(texts).toContain("p:H");
+      expect(texts).toContain("p:abHcd");
       expect(texts).not.toContain("X");
     });
   });

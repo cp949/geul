@@ -62,7 +62,7 @@ describe("ClipboardPasteExtension", () => {
   it.each([
     ["heading", "<h4>t</h4>", { type: "heading", level: 4 }],
     ["quote", "<blockquote>q</blockquote>", { type: "quote" }],
-    ["paragraph", "<p>p</p>", { type: "paragraph" }],
+    ["paragraph", "<p>p</p><p>q</p>", { type: "paragraph" }],
   ])(
     "%s HTML 붙여넣기가 해당 블록 타입으로 정확히 반영된다",
     (_label, html, expected) => {
@@ -179,10 +179,11 @@ describe("ClipboardPasteExtension", () => {
           "<!--StartFragment--><p>text</p><!--EndFragment-->",
       );
 
-      const inserted = editor.getDocument().blocks[1];
+      expect(editor.getDocument().blocks).toHaveLength(1);
+      const inserted = editor.getDocument().blocks[0];
       expect(inserted).toMatchObject({
         type: "paragraph",
-        content: [{ text: "text" }],
+        content: [{ text: "seedtext" }],
       });
       expect(errors).toEqual([]);
     });
@@ -315,7 +316,10 @@ describe("ClipboardPasteExtension", () => {
     tiptap.commands.setTextSelection(tiptap.state.doc.content.size - 2);
 
     withUnhandledErrorTracking((errors) => {
-      pasteHtml(editable, '<p data-geul-block-id="literal-custom-id">dup</p>');
+      pasteHtml(
+        editable,
+        '<h2 data-geul-block-id="literal-custom-id">dup</h2>',
+      );
 
       const blocks = editor.getDocument().blocks;
       expect(blocks[1]?.id).not.toBe("literal-custom-id");

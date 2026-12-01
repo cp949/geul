@@ -4,10 +4,12 @@ import {
   type DocumentBlock,
   type IdFactory,
   MAX_NESTING_DEPTH,
+  type ParagraphBlock,
 } from "@cp949/geul-model";
 import {
   type EditorState,
   NodeSelection,
+  Selection,
   TextSelection,
   type Transaction,
 } from "@tiptap/pm/state";
@@ -124,12 +126,98 @@ const reassignNonTableBlockIds = (
     };
   });
 
+// 선택이 자식 없는 paragraph의 내용 전체(빈 줄 포함)면 그 paragraph를 담은
+// blockContainer를 붙여넣은 블록으로 바꾸는 transaction을 만든다. 아니면
+// null이다. insertContent는 빈 텍스트블록만 넓혀 바꾸는데 그 자리는
+// blockContainer 안이라 형제 블록이 들어가지 못하고 빈 줄이 위에 남는다.
+const buildReplaceLineTransaction = (
+  state: EditorState,
+  nodes: TiptapJsonNode[],
+): Transaction | null => {
+  const { selection } = state;
+  if (!(selection instanceof TextSelection)) return null;
+  const { $from, $to } = selection;
+  if (!$from.sameParent($to) || $from.parent.type.name !== "paragraph") {
+    return null;
+  }
+  if ($from.parentOffset !== 0) return null;
+  if ($to.parentOffset !== $from.parent.content.size) return null;
+  const containerDepth = $from.depth - 1;
+  const container = $from.node(containerDepth);
+  if (container.type.name !== "blockContainer" || container.childCount !== 1) {
+    return null;
+  }
+  const inserted = Fragment.from(
+    clampDepth(nodes, modelDepthAtPasteTarget($from)).map((node) =>
+      state.schema.nodeFromJSON(node),
+    ),
+  );
+  const from = $from.before(containerDepth);
+  const tr = state.tr.replaceWith(from, $from.after(containerDepth), inserted);
+  return tr
+    .setSelection(Selection.near(tr.doc.resolve(from + inserted.size), -1))
+    .setMeta("paste", true)
+    .setMeta("uiEvent", "paste")
+    .scrollIntoView();
+};
+
+// 속성·자식이 없고 줄바꿈 외의 내용이 있는 paragraph 하나뿐이면 참이다. 블록으로 지킬
+// 정보가 없어 현재 줄에 합칠 수 있다.
+const isPlainSingleParagraph = (blocks: readonly DocumentBlock[]): boolean => {
+  const [first, ...rest] = blocks;
+  if (first?.type !== "paragraph" || rest.length > 0) return false;
+  // CustomBlock의 type은 string이라 좁혀지지 않는다. "paragraph"는 예약 타입이다.
+  const block = first as ParagraphBlock;
+  return (
+    block.content.some(
+      (run) => !("text" in run) || run.text.replace(/\n/g, "") !== "",
+    ) &&
+    block.children === undefined &&
+    block.textAlignment === undefined &&
+    block.textColor === undefined &&
+    block.backgroundColor === undefined
+  );
+};
+
+// paragraph 하나의 inline 내용을 현재 줄에 합치는 transaction을 만든다. 범위는
+// Enter와 같은 기준(deleteSelection)으로 먼저 지운다. 합칠 수 없으면 null이고
+// 호출부는 블록으로 넣는다. TextSelection이 아니거나 선택 끝이 codeBlock·표
+// 셀이면 합치지 않는다.
+const buildInlineMergeTransaction = (
+  state: EditorState,
+  node: TiptapJsonNode,
+): Transaction | null => {
+  const { selection } = state;
+  if (!(selection instanceof TextSelection)) return null;
+  const accepts = ($position: ResolvedPos): boolean =>
+    $position.parent.isTextblock &&
+    !$position.parent.type.spec.code &&
+    $position.parent.type.name !== "tableCell";
+  if (!accepts(selection.$from) || !accepts(selection.$to)) return null;
+
+  const tr = state.tr;
+  if (!selection.empty) tr.deleteSelection();
+  const content = state.schema.nodeFromJSON(node).firstChild?.content;
+  if (content === undefined) return null;
+  const from = tr.selection.from;
+  tr.replaceWith(from, tr.selection.to, content);
+  return tr
+    .setSelection(TextSelection.create(tr.doc, from + content.size))
+    .setMeta("paste", true)
+    .setMeta("uiEvent", "paste")
+    .scrollIntoView();
+};
+
 // 블록 삽입 계획을 만든다. 블록이 없으면 이벤트만 소비한다.
 const planInsertBlocks = (
   state: EditorState,
   nodes: TiptapJsonNode[],
 ): PastePlan => {
   if (nodes.length === 0) return { kind: "consume" };
+  const replaceLine = buildReplaceLineTransaction(state, nodes);
+  if (replaceLine !== null) {
+    return { kind: "dispatch", transaction: replaceLine };
+  }
   const placement = resolvePasteBlockPlacement(state.selection);
   if (placement !== null) {
     return {
@@ -297,7 +385,13 @@ export const planDefaultPaste = (
       // 거절한다(Issue #318). 허용 블록만 골라 넣지 않는다.
       const encoded = modelToTiptap(document, encodeOptions);
       if (encoded.ok) {
-        return planInsertBlocks(state, encoded.value.content ?? []);
+        const nodes = encoded.value.content ?? [];
+        const [first] = nodes;
+        if (first !== undefined && isPlainSingleParagraph(document.blocks)) {
+          const merge = buildInlineMergeTransaction(state, first);
+          if (merge !== null) return { kind: "dispatch", transaction: merge };
+        }
+        return planInsertBlocks(state, nodes);
       }
     }
     // import 실패, 빈 결과, 막은 블록 타입이 든 결과는 같은

@@ -102,10 +102,11 @@ describe("우선순위 교차(다중 MIME 동시 존재)", () => {
       });
 
       const blocks = editor.getDocument().blocks;
-      const inserted = blocks[1];
+      expect(blocks).toHaveLength(1);
+      const inserted = blocks[0];
       expect(inserted).toMatchObject({
         type: "paragraph",
-        content: [{ text: "hello" }],
+        content: [{ text: "seedhello" }],
       });
       expect(blocks.some((block) => block.type === "heading")).toBe(false);
       expect(blocks.some((block) => block.type === "bulletListItem")).toBe(

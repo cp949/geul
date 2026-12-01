@@ -1057,8 +1057,7 @@ describe("표 셀 안 무효 문자 html과 Shift 평문(Issue #302)", () => {
       });
 
       expect(result.blocks()).toEqual([
-        "paragraph:para",
-        "paragraph:ab",
+        "paragraph:paraab",
         "table[cell]",
         "paragraph:tail",
       ]);

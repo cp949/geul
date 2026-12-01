@@ -387,7 +387,8 @@ describe("자식 있는 블록 끝의 블록 붙여넣기(Issue #290)", () => {
           paragraphBlock("tail", "tail"),
         ],
         from: ["p1", 0],
-        expected: ["p:", "p:X", "p:Y", "p:tail"],
+        // 빈 줄은 남기지 않고 붙여넣은 블록으로 바꾼다.
+        expected: ["p:X", "p:Y", "p:tail"],
       },
       {
         name: "자식 있는 블록의 중간",
@@ -694,12 +695,12 @@ describe("자식 있는 블록 끝의 블록 붙여넣기(Issue #290)", () => {
         },
       );
 
-      it("단일 블록 HTML도 시작 블록의 첫 자식이 된다", () => {
+      it("단일 heading HTML도 시작 블록의 첫 자식이 된다", () => {
         const result = pasteAndOutline(d1(), ["p0", 2], ["p1", 4], {
-          "text/html": "<p>X</p>",
+          "text/html": "<h2>X</h2>",
         });
 
-        expect(result).toEqual(["p:ab[p:X,p:child]", "p:tail"]);
+        expect(result).toEqual(["p:ab[h2:X,p:child]", "p:tail"]);
       });
     });
 

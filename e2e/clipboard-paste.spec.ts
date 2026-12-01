@@ -611,3 +611,46 @@ test("범위 끝 뒤에 자식이 남는 codeBlock 걸친 범위에 여러 줄 �
     { id: expect.any(String), type: "paragraph", content: [] },
   ]);
 });
+
+test("빈 줄에 두 블록 HTML을 붙이면 위에 빈 문단이 남지 않는다 @core", async ({
+  page,
+}) => {
+  const blocks = [
+    { id: "head", type: "paragraph", content: [{ text: "head" }] },
+    { id: "empty", type: "paragraph", content: [] },
+    { id: "tail", type: "paragraph", content: [{ text: "tail" }] },
+  ];
+  const editable = await importBlocks(page, blocks);
+  // 빈 줄은 텍스트 노드가 없어 selectRange 대신 클릭으로 캐럿을 둔다.
+  await editable.locator("p").nth(1).click();
+  await yieldFrame(page);
+
+  await editable.evaluate(dispatchPaste, { html: "<p>X</p><p>Y</p>" });
+
+  expect(await exportedBlocks(page)).toEqual([
+    blocks[0],
+    { id: expect.any(String), type: "paragraph", content: [{ text: "X" }] },
+    { id: expect.any(String), type: "paragraph", content: [{ text: "Y" }] },
+    blocks[2],
+  ]);
+});
+
+test("줄 중간에 span HTML을 붙이면 줄을 쪼개지 않고 합친다 @core", async ({
+  page,
+}) => {
+  const blocks = [{ id: "p1", type: "paragraph", content: [{ text: "seed" }] }];
+  const editable = await importBlocks(page, blocks);
+  await selectRange(
+    page,
+    editable,
+    { id: "p1", offset: 2 },
+    { id: "p1", offset: 2 },
+  );
+
+  await editable.evaluate(dispatchPaste, { html: "<span>A</span>" });
+  await page.keyboard.type("!");
+
+  expect(await exportedBlocks(page)).toEqual([
+    { id: "p1", type: "paragraph", content: [{ text: "seA!ed" }] },
+  ]);
+});

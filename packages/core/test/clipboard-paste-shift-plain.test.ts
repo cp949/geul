@@ -125,13 +125,14 @@ const BOLD_X = { "text/html": "<b>x</b>", "text/plain": "a" };
 
 describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
   describe("기준 입력(C1~C3)", () => {
-    it("Shift 없이 같은 입력은 html의 bold x를 다음 블록으로 가져온다(현행)", () => {
+    it("Shift 없이 같은 입력은 html의 bold x를 현재 줄에 합친다", () => {
       const { editor, editable } = caretAtEnd();
 
       pasteData(editable, BOLD_X);
 
-      expect(outline(blocksOf(editor))).toEqual(["p:ab", "p:x", "p:tail"]);
-      expect(runsOf(blocksOf(editor)[1])).toEqual([
+      expect(outline(blocksOf(editor))).toEqual(["p:abx", "p:tail"]);
+      expect(runsOf(blocksOf(editor)[0])).toEqual([
+        { text: "ab" },
         { text: "x", marks: [{ type: "bold" }] },
       ]);
     });
@@ -255,8 +256,9 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
 
       shiftPaste(editable, { "text/html": "<b>x</b>" });
 
-      expect(outline(blocksOf(editor))).toEqual(["p:ab", "p:x", "p:tail"]);
-      expect(runsOf(blocksOf(editor)[1])).toEqual([
+      expect(outline(blocksOf(editor))).toEqual(["p:abx", "p:tail"]);
+      expect(runsOf(blocksOf(editor)[0])).toEqual([
+        { text: "ab" },
         { text: "x", marks: [{ type: "bold" }] },
       ]);
     });
@@ -267,8 +269,9 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
       pressShiftInsert(editable);
       pasteData(editable, BOLD_X);
 
-      expect(outline(blocksOf(editor))).toEqual(["p:ab", "p:x", "p:tail"]);
-      expect(runsOf(blocksOf(editor)[1])).toEqual([
+      expect(outline(blocksOf(editor))).toEqual(["p:abx", "p:tail"]);
+      expect(runsOf(blocksOf(editor)[0])).toEqual([
+        { text: "ab" },
         { text: "x", marks: [{ type: "bold" }] },
       ]);
     });
@@ -349,7 +352,7 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
       releaseShift(editable);
       pasteData(editable, BOLD_X);
 
-      expect(outline(blocksOf(editor))).toEqual(["p:aba", "p:x", "p:tail"]);
+      expect(outline(blocksOf(editor))).toEqual(["p:abax", "p:tail"]);
     });
 
     it("handlePaste가 읽은 평문 요청은 같은 틱의 다음 handlePaste로 새지 않는다", () => {
@@ -359,7 +362,7 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
       releaseShift(editable);
       callHandlePaste(tiptap, BOLD_X);
 
-      expect(outline(blocksOf(editor))).toEqual(["p:aba", "p:x", "p:tail"]);
+      expect(outline(blocksOf(editor))).toEqual(["p:abax", "p:tail"]);
     });
 
     it("pasteText 재진입이 남긴 평문 요청은 다음 handlePaste로 새지 않는다", () => {
@@ -372,7 +375,7 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
       releaseShift(editable);
       callHandlePaste(tiptap, BOLD_X);
 
-      expect(outline(blocksOf(editor))).toEqual(["p:abab", "p:x", "p:tail"]);
+      expect(outline(blocksOf(editor))).toEqual(["p:ababx", "p:tail"]);
     });
 
     it("TablePasteExtension이 소비한 Shift 붙여넣기의 평문 요청은 다음 틱에 사라진다", async () => {
@@ -392,7 +395,7 @@ describe("표 밖 서식 없이 붙여넣기(Issue #303)", () => {
       callHandlePaste(tiptap, BOLD_X);
 
       expect(beforeTexts.some((line) => line.startsWith("table"))).toBe(true);
-      expect(outline(blocksOf(editor)).join("|")).toContain("p:x");
+      expect(outline(blocksOf(editor)).join("|")).toContain("p:abx");
     });
   });
 

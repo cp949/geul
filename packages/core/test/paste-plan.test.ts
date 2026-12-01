@@ -136,7 +136,7 @@ describe("planDefaultPaste", () => {
       const tiptap = mountAt([paragraphBlock("p1", "abcd")], at("p1", 2));
       const plan = planDefaultPaste(
         tiptap.state,
-        clip("", "<p>X</p>"),
+        clip("", "<h2>X</h2>"),
         PM_SLICE,
         deps,
       );
@@ -157,7 +157,7 @@ describe("planDefaultPaste", () => {
       );
       const plan = planDefaultPaste(
         tiptap.state,
-        clip("", "<p>X</p>"),
+        clip("", "<h2>X</h2>"),
         PM_SLICE,
         deps,
       );
@@ -180,7 +180,7 @@ describe("planDefaultPaste", () => {
       );
       const plan = planDefaultPaste(
         tiptap.state,
-        clip("", "<p>X</p>"),
+        clip("", "<h2>X</h2>"),
         PM_SLICE,
         deps,
       );

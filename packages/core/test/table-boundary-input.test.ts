@@ -553,7 +553,7 @@ describe("표 경계 범위에 붙여넣으면 선택한 텍스트만 지우고 
         "table[ll]",
         "paragraph:tail",
       ],
-      HTML: ["paragraph:ab", "paragraph:H1", "table[ll]", "paragraph:tail"],
+      HTML: ["paragraph:abH1", "table[ll]", "paragraph:tail"],
       Markdown: [
         "paragraph:ab",
         "heading:Title",

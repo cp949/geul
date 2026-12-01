@@ -623,6 +623,11 @@ R0/R1과 동일한 strict/lossy 계약을 그대로 적용한다(새 규칙을 �
   - 예: 문서 `p "abcd"`, `tail`에서 `ab|cd` 위치에 `<meta charset='utf-8'>`와 평문 `x`를 drop하면 `abxcd`다. 자식 `child`가 있는 `abcd`는 `abxcd`이고 자식이 그대로다. 같은 입력을 1x1 표 `"cell"`의 `ce|ll`에 drop하면 `cexll`이다. `X\nY`는 일반 블록에서 `abX`와 `Ycd`로 나뉘고(자식 있으면 새 블록이 첫 자식), 셀에서는 `ceX`·`hardBreak`·`Yll`이다. bold `ab` 뒤에 `x`를 drop하면 `x`가 bold다.
   - 한계: `<hr>`·이미지 html과 평문이 오면 붙여넣기와 drop의 결과가 다르다. 붙여넣기는 `importHtml` 블록 수 기준이라 divider·이미지를 만든다. drop은 PM slice 크기 기준이라 평문을 넣는다. 표 밖 한 블록 html drop은 PM 기본 그대로다. `&nbsp;`만 든 html은 slice가 비지 않아 PM 기본이 NBSP를 넣고 평문이 사라진다(`<p>&nbsp;</p>`와 `&nbsp;` 실측, 셀도 같다). #301의 붙여넣기 한계와 같다.
   - 한계: jsdom 합성 drop으로만 측정했다. Chromium·Firefox·WebKit은 측정하지 않았다.
+- 빈 줄과 paragraph 하나 html의 배치(정정 2026-12-01). 이전에는 빈 줄에 블록을 붙이면 빈 paragraph가 위에 남았다. 한 단어 html은 줄을 셋으로 쪼갰다. 아래 규칙이 위 서술과 다르면 이 규칙이 이긴다.
+  - 선택이 자식 없는 `paragraph`의 내용 전체(빈 줄 포함)면 블록 붙여넣기(html·Markdown)는 그 블록을 붙여넣은 블록으로 바꾼다. 캐럿은 삽입한 내용 끝이다. 원래 blockId는 남지 않는다. 자식 있는 paragraph와 paragraph가 아닌 블록은 이전 배치다.
+  - html import 결과가 paragraph 하나이고 `children`·`textAlignment`·`textColor`·`backgroundColor`가 없고 줄바꿈 외의 내용이 있으면 inline 내용을 현재 줄에 합친다. mark는 유지하고 blockId는 대상 블록의 것이다. 범위는 `deleteSelection`으로 지운 뒤 합친다. 선택이 `TextSelection`이 아니거나 선택 끝이 codeBlock·표 셀이면 블록으로 넣는다.
+  - 두 경로 모두 transaction 1개다. `paste` meta와 `uiEvent: "paste"`를 단다.
+  - 유지: 내용이 있는 paragraph의 시작·중간 캐럿에 여러 블록을 붙이는 배치, Markdown 한 문단, drop, 표 셀 안, 표 붙여넣기.
 
 ## 8. 오류 계약 확장
 
