@@ -119,7 +119,7 @@ const allowedDependencies = {
   "packages/react": {
     dependencies: {
       "@cp949/geul-core": "workspace:*",
-      "lucide-react": "1.84.0",
+      "lucide-react": "1.87.0",
       react: "19.3.1",
       "react-dom": "19.3.1",
     },
@@ -167,7 +167,7 @@ const allowedDependencies = {
       "@lezer/highlight": "1.2.5",
       "@lezer/javascript": "1.5.7",
       "@testing-library/react": "16.3.3",
-      "@testing-library/user-event": "14.6.13",
+      "@testing-library/user-event": "14.6.14",
       "highlight.js": "11.12.0",
       lowlight: "3.3.0",
       prismjs: "1.30.0",
