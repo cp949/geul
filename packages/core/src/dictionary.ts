@@ -278,6 +278,10 @@ export type Dictionary = {
       // RD-003-DELTA-01(Issue #218) — 블록 타입 트리거 버튼과 listbox의
       // aria-label.
       blockTypeAriaLabel: string;
+      // Issue #430 — 블록 타입 트리거 버튼의 aria-label 템플릿. `{type}`에
+      // 트리거가 보이는 글자를 넣는다. 접근 가능한 이름이 보이는 글자를 담게
+      // 한다(WCAG 2.5.3). listbox는 `blockTypeAriaLabel`을 그대로 쓴다.
+      blockTypeTriggerAriaLabel: string;
       // 현재 블록 타입이 Text·Heading 밖(Quote 등)일 때 트리거가 보이는
       // 중립 라벨. 빈 값이나 "Text" 같은 잘못된 값을 보이지 않으려고 둔다.
       blockTypeNeutralLabel: string;
@@ -627,6 +631,7 @@ export const DEFAULT_DICTIONARY: Dictionary = {
     static: {
       ariaLabel: "Toolbar",
       blockTypeAriaLabel: "Block type",
+      blockTypeTriggerAriaLabel: "Block type: {type}",
       blockTypeNeutralLabel: "Other",
       blockControlsDisabledReason:
         "Available when the cursor is in a single block",

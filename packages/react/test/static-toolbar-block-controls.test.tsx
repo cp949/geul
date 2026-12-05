@@ -16,7 +16,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StaticToolbar } from "../src/index.js";
 import { withProvider } from "./fake-editor-provider.js";
-import { fakeStaticToolbarController } from "./static-toolbar-test-support.js";
+import {
+  fakeStaticToolbarController,
+  blockTypeTrigger,
+} from "./static-toolbar-test-support.js";
 
 afterEach(cleanup);
 
@@ -39,6 +42,15 @@ const BLOCK_CONTROL_NAMES = [
   "Outdent",
 ] as const;
 
+/**
+ * 블록 컨트롤을 이름으로 찾는다. 트리거의 이름은 보이는 글자가 붙어 바뀌므로
+ * "Block type"은 트리거 helper로 찾는다.
+ */
+const blockControl = (name: string) =>
+  name === "Block type"
+    ? blockTypeTrigger()
+    : screen.getByRole("button", { name });
+
 /** 대상 블록이 없는(`blockSelection === null`) fake controller를 만든다. */
 const noTargetController = () =>
   fakeStaticToolbarController(
@@ -55,7 +67,7 @@ describe("StaticToolbar 블록 컨트롤 상시 렌더", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
 
     for (const name of BLOCK_CONTROL_NAMES) {
-      expect(screen.getByRole("button", { name })).not.toBeNull();
+      expect(blockControl(name)).not.toBeNull();
     }
   });
 
@@ -75,7 +87,7 @@ describe("StaticToolbar 블록 컨트롤 상시 렌더", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
 
     for (const name of BLOCK_CONTROL_NAMES) {
-      const control = screen.getByRole("button", { name });
+      const control = blockControl(name);
       expect(control.getAttribute("aria-disabled"), name).toBe("true");
       expect(control.getAttribute("title"), name).toBe(DISABLED_REASON);
     }
@@ -84,9 +96,7 @@ describe("StaticToolbar 블록 컨트롤 상시 렌더", () => {
   it("대상 블록이 없으면 트리거는 중립 라벨을 보이고 아이콘 버튼은 눌림 상태가 아니다", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
 
-    expect(screen.getByRole("button", { name: "Block type" }).textContent).toBe(
-      "Other",
-    );
+    expect(blockTypeTrigger().textContent).toBe("Other");
     for (const name of ICON_BUTTON_NAMES) {
       expect(
         screen.getByRole("button", { name }).getAttribute("aria-pressed"),
@@ -99,7 +109,7 @@ describe("StaticToolbar 블록 컨트롤 상시 렌더", () => {
 describe("StaticToolbar 블록 컨트롤 클릭 가드", () => {
   it("대상 블록이 없으면 트리거를 눌러도 메뉴가 열리지 않는다", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
-    const trigger = screen.getByRole("button", { name: "Block type" });
+    const trigger = blockTypeTrigger();
 
     // 클릭은 열림과 닫힘을 토글하므로 한 번마다 단언한다.
     for (const detail of [1, 0]) {
@@ -114,7 +124,7 @@ describe("StaticToolbar 블록 컨트롤 클릭 가드", () => {
 
   it("대상 블록이 없으면 트리거에서 ArrowDown·ArrowUp을 눌러도 메뉴가 열리지 않는다", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
-    const trigger = screen.getByRole("button", { name: "Block type" });
+    const trigger = blockTypeTrigger();
 
     for (const key of ["ArrowDown", "ArrowUp"]) {
       fireEvent.keyDown(trigger, { key });
@@ -160,9 +170,7 @@ describe("StaticToolbar 블록 컨트롤 클릭 가드", () => {
     // roving tabindex(RD-003-DELTA-03)로 Tab 정지점은 하나지만 화살표와
     // focus()로는 모든 컨트롤이 포커스를 받는다.
     for (const name of BLOCK_CONTROL_NAMES) {
-      const control = screen.getByRole("button", {
-        name,
-      }) as HTMLButtonElement;
+      const control = blockControl(name) as HTMLButtonElement;
       expect(control.disabled, name).toBe(false);
       expect(control.hasAttribute("disabled"), name).toBe(false);
       control.focus();
@@ -175,7 +183,7 @@ describe("StaticToolbar 블록 컨트롤 메뉴 닫기", () => {
   it("메뉴가 열린 채 대상 블록이 사라지면 메뉴가 닫히고 aria-expanded가 false가 된다", () => {
     const controller = fakeStaticToolbarController();
     render(withProvider(controller, <StaticToolbar />));
-    const trigger = screen.getByRole("button", { name: "Block type" });
+    const trigger = blockTypeTrigger();
     fireEvent.click(trigger, { detail: 1 });
     expect(screen.getByRole("listbox")).not.toBeNull();
 
@@ -189,7 +197,7 @@ describe("StaticToolbar 블록 컨트롤 메뉴 닫기", () => {
   it("대상 블록이 다시 생겨도 닫힌 메뉴가 되살아나지 않는다", () => {
     const controller = fakeStaticToolbarController();
     render(withProvider(controller, <StaticToolbar />));
-    fireEvent.click(screen.getByRole("button", { name: "Block type" }), {
+    fireEvent.click(blockTypeTrigger(), {
       detail: 1,
     });
 
@@ -202,11 +210,7 @@ describe("StaticToolbar 블록 컨트롤 메뉴 닫기", () => {
     controller.emit();
 
     expect(screen.queryByRole("listbox")).toBeNull();
-    expect(
-      screen
-        .getByRole("button", { name: "Block type" })
-        .getAttribute("aria-expanded"),
-    ).toBe("false");
+    expect(blockTypeTrigger().getAttribute("aria-expanded")).toBe("false");
   });
 });
 
@@ -214,9 +218,7 @@ describe("StaticToolbar 블록 컨트롤 title 정책", () => {
   it("대상 블록이 있으면 트리거는 title이 없고 아이콘 버튼·Indent는 기존 title을 유지한다", () => {
     render(withProvider(fakeStaticToolbarController(), <StaticToolbar />));
 
-    expect(
-      screen.getByRole("button", { name: "Block type" }).hasAttribute("title"),
-    ).toBe(false);
+    expect(blockTypeTrigger().hasAttribute("title")).toBe(false);
     for (const name of [...ICON_BUTTON_NAMES, "Indent", "Outdent"]) {
       expect(
         screen.getByRole("button", { name }).getAttribute("title"),
@@ -244,10 +246,9 @@ describe("StaticToolbar 블록 컨트롤 title 정책", () => {
     render(withProvider(fakeStaticToolbarController(), <StaticToolbar />));
 
     for (const name of BLOCK_CONTROL_NAMES) {
-      expect(
-        screen.getByRole("button", { name }).getAttribute("aria-disabled"),
-        name,
-      ).toBe("false");
+      expect(blockControl(name).getAttribute("aria-disabled"), name).toBe(
+        "false",
+      );
     }
   });
 });

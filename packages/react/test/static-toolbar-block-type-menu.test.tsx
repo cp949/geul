@@ -35,13 +35,10 @@ import {
   press,
   ProbeOverlay,
   reachesEditor,
+  blockTypeTrigger,
 } from "./static-toolbar-test-support.js";
 
 afterEach(cleanup);
-
-/** 블록 타입 트리거 버튼을 찾는다. */
-const blockTypeTrigger = () =>
-  screen.getByRole("button", { name: "Block type" });
 
 /** 열린 listbox의 옵션 라벨을 순서대로 읽는다. */
 const optionLabels = () =>

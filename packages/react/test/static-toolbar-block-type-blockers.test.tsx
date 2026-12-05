@@ -31,6 +31,7 @@ import { withProvider } from "./fake-editor-provider.js";
 import {
   DICTIONARIES,
   blockTypeName,
+  blockTypeTrigger,
   fakeStaticToolbarController,
 } from "./static-toolbar-test-support.js";
 
@@ -83,12 +84,7 @@ const controllerWithMultiSelection = (
 
 /** 블록 타입 트리거를 눌러 listbox를 열고 그 요소를 돌려준다. */
 const openMenu = (dictionary: Dictionary) => {
-  fireEvent.click(
-    screen.getByRole("button", {
-      name: dictionary.toolbar.static.blockTypeAriaLabel,
-    }),
-    { detail: 1 },
-  );
+  fireEvent.click(blockTypeTrigger(dictionary), { detail: 1 });
   return screen.getByRole("listbox", {
     name: dictionary.toolbar.static.blockTypeAriaLabel,
   });

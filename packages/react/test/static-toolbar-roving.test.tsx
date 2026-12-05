@@ -23,6 +23,7 @@ import { StaticToolbar } from "../src/index.js";
 import { withProvider } from "./fake-editor-provider.js";
 import { mountBlockEditor, placeCaret } from "./mount-editor.js";
 import {
+  blockTypeTrigger,
   fakeStaticToolbarController,
   press,
 } from "./static-toolbar-test-support.js";
@@ -123,7 +124,7 @@ describe("StaticToolbar roving tabindex", () => {
 
   it("aria-disabled 컨트롤도 이동 순서에 들어가 포커스를 받는다", () => {
     render(withProvider(noTargetController(), <StaticToolbar />));
-    control("Block type").focus();
+    blockTypeTrigger().focus();
 
     press("ArrowRight");
 

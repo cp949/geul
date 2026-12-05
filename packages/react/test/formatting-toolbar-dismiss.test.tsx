@@ -31,7 +31,7 @@ import { fakeController } from "./formatting-toolbar-test-support.js";
 import { mountBlockEditor, paragraphOf } from "./mount-editor.js";
 import { queryMountedEditable } from "./query-mounted-editable.js";
 import { fireSelectionChange, selectText } from "./selection-events.js";
-import { press } from "./static-toolbar-test-support.js";
+import { press, blockTypeTrigger } from "./static-toolbar-test-support.js";
 
 afterEach(cleanup);
 
@@ -272,9 +272,7 @@ describe("FormattingToolbar와 StaticToolbar 메뉴가 함께 열려도 Escape�
   it("범위 선택 뒤 블록 타입 메뉴를 키보드로 열고 Escape를 누르면 메뉴만 닫히고 두 번째 Escape에 서식 툴바가 닫힌다", () => {
     mountBoth();
     // 마우스로 열면 서식 툴바가 바깥 클릭으로 닫힐 수 있어 키보드로 연다.
-    fireEvent.click(screen.getByRole("button", { name: "Block type" }), {
-      detail: 0,
-    });
+    fireEvent.click(blockTypeTrigger(), { detail: 0 });
     expect(
       screen.queryByRole("listbox", { name: "Block type" }),
     ).not.toBeNull();

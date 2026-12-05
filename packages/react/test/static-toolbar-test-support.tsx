@@ -6,6 +6,7 @@
  * 실제 편집기에 StaticToolbar를 올리는 `mountToolbarWithEditor`와 포커스된
  * 요소에 키를 보내는 `press`도 둔다.
  * 메뉴와 같은 Escape 스택에 오르는 `ProbeOverlay`와 `openProbe`도 둔다.
+ * 블록 타입 트리거를 찾는 `blockTypeTrigger`도 둔다.
  */
 import { DEFAULT_DICTIONARY, KO_DICTIONARY } from "@cp949/geul-core";
 import type { Dictionary } from "@cp949/geul-core";
@@ -29,6 +30,23 @@ export const blockTypeName = (
   dictionary: Dictionary,
   id: keyof Dictionary["blockType"],
 ): string => dictionary.blockType[id].label;
+
+/**
+ * 블록 타입 트리거 버튼을 찾는다. 트리거의 accessible name은
+ * "<blockTypeAriaLabel>: <보이는 글자>"라 보이는 글자가 바뀌면 이름도 바뀐다.
+ * 그래서 이름 전체가 아니라 `blockTypeAriaLabel` 접두로 찾는다. listbox의
+ * 이름은 접두 그대로라 이 helper에 잡히지 않는다.
+ */
+export const blockTypeTrigger = (
+  dictionary: Dictionary = DEFAULT_DICTIONARY,
+  queries: Pick<typeof screen, "getByRole"> = screen,
+): HTMLElement =>
+  queries.getByRole("button", {
+    name: (accessibleName) =>
+      accessibleName.startsWith(
+        `${dictionary.toolbar.static.blockTypeAriaLabel}:`,
+      ),
+  });
 
 // 캐럿 명령 mock이 성공과 거절 양쪽을 받도록 반환 타입을 미리 넓혀 둔다.
 // 좁게 추론되면 테스트가 다른 결과를 `mockReturnValue`로 넘길 때 타입 에러가 난다.

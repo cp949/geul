@@ -53,7 +53,10 @@ import {
   tableCellAt,
   tableHandleHitBoxes,
 } from "./mount-editor.js";
-import { fakeStaticToolbarController } from "./static-toolbar-test-support.js";
+import {
+  fakeStaticToolbarController,
+  blockTypeTrigger,
+} from "./static-toolbar-test-support.js";
 
 if (typeof Element.prototype.setPointerCapture !== "function") {
   Element.prototype.setPointerCapture = () => {};
@@ -245,9 +248,7 @@ describe.each(SURFACES)("%s의 StaticToolbar", (_, createContainer) => {
     const ui = queriesFor(container);
     placeCaret(paragraphOf(m.blocks[0]));
     // 키보드 활성화(detail 0)로 열어 초점을 메뉴 옵션에 둔다.
-    fireEvent.click(ui.getByRole("button", { name: "Block type" }), {
-      detail: 0,
-    });
+    fireEvent.click(blockTypeTrigger(undefined, ui), { detail: 0 });
     expect(activeIn(container)?.getAttribute("role")).toBe("option");
 
     // 대상 블록이 사라진 상황: 조회를 null로 고정하고 다른 블록을 바꿔
@@ -285,9 +286,7 @@ describe.each(SURFACES)("%s의 StaticToolbar", (_, createContainer) => {
       container,
     });
     const ui = queriesFor(container);
-    fireEvent.click(ui.getByRole("button", { name: "Block type" }), {
-      detail: 0,
-    });
+    fireEvent.click(blockTypeTrigger(undefined, ui), { detail: 0 });
     expect(activeIn(container)).toBe(ui.getByRole("option", { name: "Text" }));
 
     fireEvent.keyDown(activeIn(container) as Element, { key: "ArrowDown" });

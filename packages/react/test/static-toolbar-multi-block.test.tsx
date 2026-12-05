@@ -11,7 +11,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StaticToolbar } from "../src/index.js";
 import { withProvider } from "./fake-editor-provider.js";
-import { fakeStaticToolbarController } from "./static-toolbar-test-support.js";
+import {
+  blockTypeTrigger,
+  fakeStaticToolbarController,
+} from "./static-toolbar-test-support.js";
 
 afterEach(cleanup);
 
@@ -37,11 +40,7 @@ describe("StaticToolbar 여러 블록 선택", () => {
   it("블록 타입 컨트롤은 켜고 Indent·Outdent는 끈다", () => {
     render(withProvider(multiController(), <StaticToolbar />));
 
-    expect(
-      screen
-        .getByRole("button", { name: "Block type" })
-        .getAttribute("aria-disabled"),
-    ).toBe("false");
+    expect(blockTypeTrigger().getAttribute("aria-disabled")).toBe("false");
     expect(
       screen
         .getByRole("button", { name: "Bulleted List" })
@@ -74,9 +73,7 @@ describe("StaticToolbar 여러 블록 선택", () => {
     ]);
     render(withProvider(controller, <StaticToolbar />));
 
-    fireEvent.click(screen.getByRole("button", { name: "Block type" }), {
-      detail: 1,
-    });
+    fireEvent.click(blockTypeTrigger(), { detail: 1 });
     fireEvent.click(screen.getByRole("option", { name: "Text" }));
 
     expect(controller.commands.setBlockTypes).toHaveBeenCalledWith(["a", "b"], {
@@ -175,9 +172,7 @@ describe("StaticToolbar 여러 블록 선택", () => {
       ),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Block type" }), {
-      detail: 1,
-    });
+    fireEvent.click(blockTypeTrigger(), { detail: 1 });
 
     const selected = screen
       .getAllByRole("option")
@@ -240,11 +235,7 @@ describe("StaticToolbar 여러 블록 선택", () => {
       ),
     );
 
-    expect(
-      screen
-        .getByRole("button", { name: "Block type" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
+    expect(blockTypeTrigger().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("표 셀 범위와 미디어 선택이면 여러 블록 선택으로 치지 않는다", () => {
@@ -252,11 +243,7 @@ describe("StaticToolbar 여러 블록 선택", () => {
     controller.isCellRangeSelected.mockReturnValue(true);
     render(withProvider(controller, <StaticToolbar />));
 
-    expect(
-      screen
-        .getByRole("button", { name: "Block type" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
+    expect(blockTypeTrigger().getAttribute("aria-disabled")).toBe("true");
   });
 
   it("codeBlock 문자를 교차하지 않는 여러 블록 선택에서는 mark 버튼이 켜져 있고 명령을 호출한다", () => {

@@ -608,6 +608,14 @@ export const StaticToolbar = ({
     ? dictionary.toolbar.static.markingDisabledReason
     : undefined;
 
+  // 트리거가 보이는 글자. span 내용과 aria-label이 같은 값을 쓰게 한다(#430).
+  // 현재 타입이 Text·Heading 밖(Quote 등)이거나 대상이 없으면 잘못된 값을
+  // 보이지 않고 중립 라벨을 쓴다.
+  const blockTypeTriggerText =
+    activeBlockTypeId !== null && TEXT_STYLE_OPTION_IDS.has(activeBlockTypeId)
+      ? blockTypeText(dictionary, activeBlockTypeId).label
+      : dictionary.toolbar.static.blockTypeNeutralLabel;
+
   // 컨트롤(기본 17개)의 `tabIndex`를 JSX 순서대로 매긴다. 컨트롤 수는
   // `enabledBlockTypes`에 따라 줄 수 있지만 selection에 따라 바뀌지 않으므로
   // 인덱스가 안정적이다(RD-003-DELTA-02).
@@ -629,7 +637,10 @@ export const StaticToolbar = ({
           aria-disabled={isBlockControlsDisabled ? "true" : "false"}
           aria-expanded={blockTypeMenuState !== null}
           aria-haspopup="listbox"
-          aria-label={dictionary.toolbar.static.blockTypeAriaLabel}
+          aria-label={dictionary.toolbar.static.blockTypeTriggerAriaLabel.replace(
+            "{type}",
+            blockTypeTriggerText,
+          )}
           className="geul-static-toolbar__block-type-trigger"
           data-geul-block-type-trigger=""
           onClick={handleBlockTypeTriggerClick}
@@ -640,14 +651,7 @@ export const StaticToolbar = ({
           title={blockControlsDisabledReason}
           type="button"
         >
-          {/* 현재 타입이 Text·Heading 밖(Quote 등)이거나 대상이 없으면 잘못된
-              값을 보이지 않고 중립 라벨을 보인다. */}
-          <span>
-            {activeBlockTypeId !== null &&
-            TEXT_STYLE_OPTION_IDS.has(activeBlockTypeId)
-              ? blockTypeText(dictionary, activeBlockTypeId).label
-              : dictionary.toolbar.static.blockTypeNeutralLabel}
-          </span>
+          <span>{blockTypeTriggerText}</span>
           <ChevronDown {...iconProps} />
         </button>
         {blockTypeIconOptions.map((option) => (

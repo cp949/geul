@@ -25,7 +25,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StaticToolbar } from "../src/index.js";
 import { withProvider } from "./fake-editor-provider.js";
-import { fakeStaticToolbarController as fakeController } from "./static-toolbar-test-support.js";
+import {
+  fakeStaticToolbarController as fakeController,
+  blockTypeTrigger,
+} from "./static-toolbar-test-support.js";
 
 afterEach(cleanup);
 
@@ -35,7 +38,7 @@ afterEach(cleanup);
  * 공용으로 쓴다.
  */
 const openBlockTypeMenu = () => {
-  fireEvent.click(screen.getByRole("button", { name: "Block type" }), {
+  fireEvent.click(blockTypeTrigger(), {
     detail: 1,
   });
   return screen.getByRole("listbox", { name: "Block type" });
@@ -91,8 +94,10 @@ describe("StaticToolbar 상단 고정 툴바", () => {
     );
     render(withProvider(controller, <StaticToolbar />));
 
-    for (const name of ["Block type", "Indent"]) {
-      const control = screen.getByRole("button", { name });
+    for (const control of [
+      blockTypeTrigger(),
+      screen.getByRole("button", { name: "Indent" }),
+    ]) {
       expect(control.getAttribute("aria-disabled")).toBe("true");
       expect(control.getAttribute("title")).toBe(
         "Available when the cursor is in a single block",
@@ -150,11 +155,7 @@ describe("StaticToolbar 상단 고정 툴바", () => {
         .getByRole("button", { name: "Bold" })
         .getAttribute("aria-disabled"),
     ).toBe("true");
-    expect(
-      screen
-        .getByRole("button", { name: "Block type" })
-        .getAttribute("aria-haspopup"),
-    ).toBe("listbox");
+    expect(blockTypeTrigger().getAttribute("aria-haspopup")).toBe("listbox");
   });
 
   describe("블록 타입 메뉴 축소와 아이콘 버튼", () => {
@@ -237,7 +238,7 @@ describe("StaticToolbar 상단 고정 툴바", () => {
       );
       render(withProvider(controller, <StaticToolbar />));
 
-      const trigger = screen.getByRole("button", { name: "Block type" });
+      const trigger = blockTypeTrigger();
       expect(trigger.textContent).toContain("Other");
       expect(trigger.textContent).not.toContain("Text");
     });
