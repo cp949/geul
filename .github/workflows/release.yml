@@ -1,17 +1,24 @@
 name: Release
 
-# v* 태그 push에서 model·io·core·react 4개 패키지를 npm에 함께 배포한다(ADR-0018, ADR-0020).
+# main push에서 model·io·core·react 4개 패키지를 npm에 함께 배포한다(ADR-0018, ADR-0022).
+# 4개 패키지 중 npm에 없는 버전이 있을 때만 배포한다. 버전을 올리지 않은 push는 배포 없이 끝난다.
 # npm 토큰 없이 trusted publishing(OIDC)으로 인증한다. npmjs.com의 4개 패키지 설정마다
 # trusted publisher에 저장소 cp949/geul과 이 파일명(release.yml)이 등록돼 있어야 한다.
 # 파일명을 바꾸면 등록도 바꾼다.
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
 
+# 태그를 만들어 push하려면 쓰기 권한이 필요하다.
 permissions:
-  contents: read
+  contents: write
   id-token: write
+
+# main push가 연달아 와도 배포는 한 번에 하나만 돈다. 진행 중인 배포는 취소하지 않는다.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -20,9 +27,6 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-        with:
-          # main 포함 여부를 확인하려면 전체 이력이 필요하다.
-          fetch-depth: 0
 
       # trusted publishing은 npm CLI 11.5.1 이상이 필요하다. Node 24에 번들된 npm을 쓴다.
       # registry-url은 지정하지 않는다. 지정하면 토큰 자리표시자가 담긴 .npmrc가 만들어져 OIDC 인증을 가린다.
@@ -44,23 +48,40 @@ jobs:
           npm --version
           node -e "const [a,b,c]=process.argv[1].split('.').map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)" "$(npm --version)"
 
-      # 태그와 4개 package.json 버전이 다르면 긴 검증 전에 멈춘다.
-      - name: Check tag matches package versions
-        run: node scripts/publish-release.mjs "$GITHUB_REF_NAME" --check
-
-      # main에 병합되지 않은 커밋의 태그는 배포하지 않는다.
-      - name: Check tagged commit is on main
-        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      # 4개 package.json 버전이 서로 다르면(lockstep 위반) 긴 검증 전에 멈춘다.
+      # 4개 모두 이미 npm에 있으면 pending=false로 남기고 아래 step을 모두 건너뛴다.
+      - name: Plan release
+        id: plan
+        run: node scripts/publish-release.mjs --pending
 
       # e2e(chromium, mobile)는 릴리스에서 돌리지 않는다. 약 10분이 걸리고, 릴리스 전에
       # 로컬에서 pnpm test:e2e를 실행한다(ADR-0020). 나머지 전체 검증은 여기서 다시 한다.
       - name: Verify lint, build, typecheck and unit tests
+        if: steps.plan.outputs.pending == 'true'
         run: pnpm verify:quick
 
       # 배포할 dist를 다시 확정한다.
       - name: Build
+        if: steps.plan.outputs.pending == 'true'
         run: pnpm build
 
       # 이미 npm에 있는 버전은 건너뛰므로 일부만 올라간 뒤 재실행해도 된다.
       - name: Publish packages
-        run: node scripts/publish-release.mjs "$GITHUB_REF_NAME"
+        if: steps.plan.outputs.pending == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: node scripts/publish-release.mjs "$TAG"
+
+      # 배포가 끝난 뒤 이 커밋에 v<버전> 태그를 남긴다. 태그는 기록용이고 배포를 일으키지 않는다.
+      # 이미 같은 이름의 태그가 있으면 건너뛴다.
+      - name: Tag release commit
+        if: steps.plan.outputs.pending == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null; then
+            echo "건너뜀: 태그 $TAG가 이미 있다."
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi

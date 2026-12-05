@@ -1,5 +1,6 @@
 /**
- * `v*` 태그 push로 실행되는 `.github/workflows/release.yml`이 4개 npm 패키지를 배포한다.
+ * `main` push로 실행되는 `.github/workflows/release.yml`이 4개 npm 패키지를 배포한다
+ * (ADR-0022). 4개 패키지 중 npm에 없는 버전이 있을 때만 배포하고, 모두 있으면 아무것도 하지 않는다.
  *
  * 사람이 로컬에서 부르는 도구가 아니다. 인증은 GitHub Actions의 OIDC 토큰(npm trusted
  * publishing)이 맡으므로, npm 토큰이 없는 로컬에서는 `--dry-run`만 의미가 있다.
@@ -18,6 +19,7 @@
 
 import { execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -111,10 +113,24 @@ function readPublishedVersions(name) {
 }
 
 /**
- * @param {{ tag: string; dryRun: boolean; checkOnly?: boolean }} options
+ * @param {{
+ *   tag?: string;
+ *   dryRun: boolean;
+ *   checkOnly?: boolean;
+ *   pendingOnly?: boolean;
+ * }} options
+ *   `tag`를 생략하면 4개 패키지의 버전에서 `v<버전>`을 만든다. 서로 다른 버전이 있으면
+ *   그 차이가 lockstep 위반으로 보고된다.
  *   `checkOnly`는 태그·버전 일치만 확인하고 끝낸다. 긴 검증 전에 빨리 실패하게 한다.
+ *   `pendingOnly`는 일치를 확인한 뒤 npm에 아직 없는 패키지 이름만 돌려주고 끝낸다.
+ * @returns {{ tag: string; unpublished: string[] }}
  */
-export function publishRelease({ tag, dryRun, checkOnly = false }) {
+export function publishRelease({
+  tag: requestedTag,
+  dryRun,
+  checkOnly = false,
+  pendingOnly = false,
+}) {
   const byName = new Map(
     workspacePackageDirectories(workspaceRoot).map((directory) => [
       JSON.parse(readFileSync(resolve(directory, "package.json"), "utf8")).name,
@@ -132,12 +148,23 @@ export function publishRelease({ tag, dryRun, checkOnly = false }) {
     };
   });
 
+  const tag = requestedTag ?? `v${manifests[0]?.version}`;
   const problems = findVersionMismatches(tag, manifests);
   if (problems.length > 0) {
     throw new Error(`배포를 중단한다.\n- ${problems.join("\n- ")}`);
   }
 
-  if (checkOnly) return;
+  if (checkOnly) return { tag, unpublished: [] };
+
+  if (pendingOnly) {
+    const unpublished = manifests
+      .filter(
+        ({ name, version }) =>
+          !isVersionPublished(readPublishedVersions(name), version),
+      )
+      .map(({ name }) => name);
+    return { tag, unpublished };
+  }
 
   const packDirectory = mkdtempSync(join(tmpdir(), "geul-release-"));
   try {
@@ -177,22 +204,51 @@ export function publishRelease({ tag, dryRun, checkOnly = false }) {
   } finally {
     rmSync(packDirectory, { recursive: true, force: true });
   }
+  return { tag, unpublished: [] };
+}
+
+/**
+ * GitHub Actions의 다음 step이 읽을 출력을 남긴다. 로컬에는 `GITHUB_OUTPUT`이 없어 아무것도 쓰지 않는다.
+ *
+ * @param {Record<string, string>} values
+ */
+function writeGithubOutput(values) {
+  const file = process.env.GITHUB_OUTPUT;
+  if (file === undefined || file === "") return;
+  appendFileSync(
+    file,
+    Object.entries(values)
+      .map(([key, value]) => `${key}=${value}\n`)
+      .join(""),
+  );
 }
 
 function main() {
-  const [tag, ...flags] = process.argv.slice(2);
-  if (tag === undefined) {
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
     console.error(
-      "사용법: node scripts/publish-release.mjs <v태그> [--check | --dry-run]",
+      "사용법: node scripts/publish-release.mjs [v태그] [--check | --pending | --dry-run]",
     );
     process.exit(2);
   }
+  const tag = args.find((argument) => !argument.startsWith("--"));
+  const flags = args.filter((argument) => argument.startsWith("--"));
   try {
-    publishRelease({
-      tag,
+    const result = publishRelease({
+      ...(tag === undefined ? {} : { tag }),
       dryRun: flags.includes("--dry-run"),
       checkOnly: flags.includes("--check"),
+      pendingOnly: flags.includes("--pending"),
     });
+    if (flags.includes("--pending")) {
+      const pending = result.unpublished.length > 0;
+      console.log(
+        pending
+          ? `배포 대기: ${result.tag} — ${result.unpublished.join(", ")}`
+          : `배포할 것이 없다: ${result.tag}은 4개 패키지 모두 npm에 있다.`,
+      );
+      writeGithubOutput({ tag: result.tag, pending: String(pending) });
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);

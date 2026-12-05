@@ -56,14 +56,13 @@ pnpm --filter consumer-fixture typecheck
 
 3. 로컬에서 `pnpm test:e2e`를 통과시킨다. 릴리스 workflow는 e2e를 실행하지 않는다.
 
-4. 버전 커밋을 `main`에 병합한 뒤 `v<버전>` 태그를 만들어 push한다. 이 push가 npm 배포를 일으키며 되돌릴 수 없다.
+4. 버전 커밋을 `main`에 병합하고 push한다. 이 push가 npm 배포를 일으키며 되돌릴 수 없다.
 
    ```bash
-   git tag v0.4.0
-   git push origin v0.4.0
+   git push origin main
    ```
 
-   태그를 받은 `.github/workflows/release.yml`이 4개 패키지를 배포한다([ADR-0020](./docs/adr/0020-publish-npm-packages-from-tag-push-with-trusted-publishing.md)). 로컬에서 `npm publish`나 `changeset publish`를 실행하지 않는다.
+   `.github/workflows/release.yml`이 `main` push마다 실행된다([ADR-0022](./docs/adr/0022-publish-npm-packages-from-main-push.md)). 4개 패키지 중 npm에 없는 버전이 있을 때만 배포하고, 배포가 끝나면 `v<버전>` 태그를 만든다. 버전을 올리지 않은 push는 배포하지 않는다. 작업 브랜치(`dev` 등)의 push는 배포하지 않는다. 로컬에서 `npm publish`나 `changeset publish`를 실행하지 않는다. 태그를 직접 만들어 push하지 않는다.
 
 `pnpm changeset status`가 "일부 패키지가 바뀌었는데 changeset이 없다"고 실패할 수 있다 — `baseBranch: main` 기준 비교라 `dev`가 `main`보다 앞서 있는 동안은 정상이고, `main` 병합 뒤 해소된다.
 

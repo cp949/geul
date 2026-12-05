@@ -6,13 +6,19 @@
  * 네트워크와 npm 호출은 이 테스트 범위 밖이다. 순수 판정 함수만 다룬다.
  */
 
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   RELEASE_PACKAGE_NAMES,
   findVersionMismatches,
   isVersionPublished,
+  publishRelease,
 } from "../scripts/publish-release.mjs";
+
+const repositoryRoot = resolve(import.meta.dirname, "..");
 
 const lockstep = (version: string) =>
   ["model", "io", "core", "react"].map((name) => ({
@@ -73,5 +79,55 @@ describe("RELEASE_PACKAGE_NAMES", () => {
       "@cp949/geul-core",
       "@cp949/geul-react",
     ]);
+  });
+});
+
+describe("publishRelease 태그 생략", () => {
+  it("태그를 생략하면 현재 4개 패키지 버전에서 v<버전>을 만든다", () => {
+    const corePackage = JSON.parse(
+      readFileSync(
+        resolve(repositoryRoot, "packages/core/package.json"),
+        "utf8",
+      ),
+    ) as { version: string };
+
+    const result = publishRelease({ dryRun: false, checkOnly: true });
+
+    expect(result.tag).toBe(`v${corePackage.version}`);
+  });
+});
+
+/**
+ * 배포가 일어나는 push를 `main`으로 고정하는 계약이다.
+ * 이 trigger가 넓어지면 작업 브랜치 push가 npm 배포로 이어진다. 배포는 되돌릴 수 없다.
+ * YAML 파서를 따로 두지 않아 문서 구조를 줄 단위로 읽는다.
+ */
+describe("release.yml trigger", () => {
+  const workflow = readFileSync(
+    resolve(repositoryRoot, ".github/workflows/release.yml"),
+    "utf8",
+  );
+  // 주석 줄은 trigger 판정에서 뺀다.
+  const triggerBlock = workflow
+    .slice(workflow.indexOf("\non:\n"), workflow.indexOf("\npermissions:"))
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
+
+  it("push 한 종류만 받고 branches는 main 하나뿐이다", () => {
+    expect(triggerBlock.replace(/\s+/g, " ").trim()).toBe(
+      "on: push: branches: - main",
+    );
+  });
+
+  it("trigger에 tags와 pull_request가 없다", () => {
+    expect(triggerBlock).not.toMatch(/tags:|pull_request/);
+  });
+
+  it("배포 step은 plan 결과가 pending일 때만 돈다", () => {
+    const publishStep = workflow.slice(
+      workflow.indexOf("- name: Publish packages"),
+    );
+    expect(publishStep).toContain("if: steps.plan.outputs.pending == 'true'");
   });
 });

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0022
 ---
 
 # npm 배포를 태그 push의 trusted publishing으로 일원화한다
