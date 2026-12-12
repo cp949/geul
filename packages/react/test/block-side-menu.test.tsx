@@ -55,12 +55,8 @@ import {
 } from "./mount-editor.js";
 import { selectText } from "./selection-events.js";
 
-// jsdom은 setPointerCapture를 구현하지 않는다(table-handle-menu.test.tsx와
-// 같은 이유) — handlePointerDownOnHandle이 실제 드래그 준비로 이를 호출하므로,
-// 핸들에 pointerdown을 쏘는 테스트(재클릭 풀 제스처)에는 폴리필이 필요하다.
-if (typeof Element.prototype.setPointerCapture !== "function") {
-  Element.prototype.setPointerCapture = () => {};
-}
+// fireEvent의 합성 포인터는 jsdom에 활성 포인터로 등록되지 않는다.
+Element.prototype.setPointerCapture = () => {};
 
 // @testing-library/react는 전역 afterEach나 teardown이 함수일 때만 자동
 // cleanup을 등록한다(dist/index.js의 typeof afterEach === "function" 분기와

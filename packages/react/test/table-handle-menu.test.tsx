@@ -35,9 +35,8 @@ afterEach(cleanup);
 const rowHandleLabel = "Drag to reorder row, click for options";
 const columnHandleLabel = "Drag to reorder column, click for options";
 
-if (typeof Element.prototype.setPointerCapture !== "function") {
-  Element.prototype.setPointerCapture = () => {};
-}
+// fireEvent의 합성 포인터는 jsdom에 활성 포인터로 등록되지 않는다.
+Element.prototype.setPointerCapture = () => {};
 if (typeof Element.prototype.releasePointerCapture !== "function") {
   Element.prototype.releasePointerCapture = () => {};
 }
