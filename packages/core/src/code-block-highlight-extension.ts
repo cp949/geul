@@ -41,14 +41,8 @@ const toDecorations = (
     );
   });
 
-// prosemirror-highlight의 Parser 계약(Decoration[] | Promise<void>, 실측
-// dist/types-*.d.ts)에서 Promise는 값을 실어 나르지 않는다 — resolve는
-// "다시 물어봐도 된다"는 신호일 뿐이고, 그 다음 호출이 동기 배열을
-// 반환해야 실제로 렌더된다(calculateDecoration이 Promise를 받으면 자신의
-// pos 캐시에 아무것도 저장하지 않고 promises 목록에 쌓았다가, 하나라도
-// resolve하면 전체 코드 블록을 다시 계산시킨다 — DELTA-02 조사, 소스
-// 실측). resolve된 값을 기억해 두 번째 호출에서 동기로 돌려주는 책임은
-// 이 어댑터가 진다.
+// Parser의 Promise<void>는 플러그인에 재계산을 알리는 신호다. 플러그인이
+// 대기 중인 블록을 다시 파싱하면 어댑터가 저장한 토큰을 Decoration[]로 돌려준다.
 //
 // 캐시 키는 `language + content`다(pos가 아니다) — 이것이 stale 방지의
 // 핵심이다. 편집으로 content가 바뀌면 새 키로 다시 계산하므로, 바뀌기
@@ -90,10 +84,6 @@ const createParserFromHighlighter = (
       return toDecorations(result, pos + 1, content.length);
     }
 
-    // prosemirror-highlight 자신의 pos 캐시가 동기 결과를 이미 저장하므로
-    // (calculateDecoration의 cache.set(pos, ...)) 동기 분기는 여기서
-    // 별도로 캐시하지 않는다 — 재시도(refresh) 계약을 지켜야 하는
-    // Promise 분기만 이 어댑터 캐시가 책임진다.
     const pending: Promise<void> = result.then(
       (tokens) => {
         cache.set(key, { status: "resolved", decorations: tokens });
