@@ -1,5 +1,13 @@
 # @cp949/geul-core
 
+## 0.4.3
+
+### Patch Changes
+
+- 16bb43b: `prosemirror-highlight`를 0.17.0으로 올린다.
+- @cp949/geul-io@0.4.3
+  - @cp949/geul-model@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes

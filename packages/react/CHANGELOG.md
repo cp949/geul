@@ -1,5 +1,13 @@
 # @cp949/geul-react
 
+## 0.4.3
+
+### Patch Changes
+
+- 3f04aaa: `lucide-react`를 1.90.0으로 올린다.
+- Updated dependencies [16bb43b]
+  - @cp949/geul-core@0.4.3
+
 ## 0.4.2
 
 ### Patch Changes
