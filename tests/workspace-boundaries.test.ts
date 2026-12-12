@@ -119,7 +119,7 @@ const allowedDependencies = {
   "packages/react": {
     dependencies: {
       "@cp949/geul-core": "workspace:*",
-      "lucide-react": "1.87.0",
+      "lucide-react": "1.90.0",
       react: "19.3.1",
       "react-dom": "19.3.1",
     },
@@ -130,7 +130,7 @@ const allowedDependencies = {
       esbuild: "0.28.2",
       postcss: "8.5.34",
       "postcss-cli": "12.0.0",
-      sass: "1.108.2",
+      sass: "1.109.0",
     },
     peerDependencies: {},
     optionalDependencies: {},
