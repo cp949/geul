@@ -15,6 +15,7 @@ import {
 } from "./support/keydown-prevented.js";
 import { openShowcasePage } from "./support/showcase.js";
 import {
+  holdSelectionChangeUntilEnter,
   LEAVE_KEYS,
   MAX_LEAVE_ATTEMPTS,
   readCaretBlockText,
@@ -189,10 +190,9 @@ test("이모지 피커가 열린 채 window를 스크롤해도 캐럿 하단에 
   await expectCaretMenuFollowsCaret(page, menu);
 });
 
-// Issue #258: 이동 키 직후(0ms)의 Enter는 PM state가 낡아 이전 `:sm` 블록을
-// 이모지로 바꿨다. 확정은 DOM selection의 캐럿 블록을 확인한다. Issue #229의
-// 150ms 재읽기 계약과 같은 이동 키를 쓴다. `Home 뒤 ArrowLeft`는 ArrowLeft를
-// grid 이동으로 소비해 이탈 시나리오가 아니므로 뺀다.
+// Issue #258: 이동 직후의 낡은 PM state로 이전 `:sm`을 확정하지 않도록 DOM
+// 캐럿 블록을 확인한다. Issue #229와 같은 이동 키를 쓰되 ArrowLeft는 grid
+// 이동으로 소비하므로 뺀다.
 
 /** `alpha` 블록과 그 뒤 `:sm` 블록을 만들고 picker가 열린 상태로 둔다. */
 const openSmAfterAlpha = async (page: Page) => {
@@ -217,6 +217,9 @@ for (const leave of LEAVE_KEYS.filter(
         const { editable, menu } = await openSmAfterAlpha(page);
         await recordEnterState(page, '[aria-label="Emoji picker"]');
 
+        // 0ms 행에서는 React DOM이 닫힘을 렌더하기 전까지 남아 있을 수 있다.
+        // selectionchange를 Enter까지 보류해 실제로 열린 picker의 가드를 검증한다.
+        if (wait === 0) await holdSelectionChangeUntilEnter(page);
         for (const key of leave.press) await page.keyboard.press(key);
         if (wait > 0) {
           await page.waitForTimeout(wait);
@@ -235,11 +238,8 @@ for (const leave of LEAVE_KEYS.filter(
             editable.locator("p").filter({ hasText: /^:sm$/ }),
           ).toHaveCount(1);
         }
-        // 0ms는 두 경로가 모두 유효하다. Enter 때 picker가 아직 열려 있으면 가드가
-        // 그 Enter를 소비하므로 문서가 변하지 않아야 한다. selectionchange
-        // 재읽기가 Enter보다 먼저 picker를 닫았으면 Enter가 편집기에서 평소대로
-        // 동작한다.
-        if (enter?.pickerOpen === true) {
+        if (wait === 0) {
+          expect(enter?.pickerOpen).toBe(true);
           await expect(editable.locator("p")).toHaveText(["alpha", ":sm"]);
         }
         return;

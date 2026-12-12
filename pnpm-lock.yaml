@@ -174,7 +174,7 @@ packageExtensionsChecksum: sha256-XaeBJhcQWX8TuG4j5CxiO1gG0CFPYsMtRl2HFgO3kII=
 
 patchedDependencies:
   micromark-extension-gfm-table@2.1.1: 391cb287cb6e73782017cee53739b5533adc04c1d1852687d2a9f7190cd6c8d1
-  playwright-core@1.65.2: 64c69a1a663cc4a178f825f44587cb98b4485e469dae2c79203588ceed669ae4
+  playwright-core@1.66.0: 6397d31b8806d7ae1be051aa4491987acf1730735bc81e595e90359c31c3088e
 
 importers:
 
@@ -184,8 +184,8 @@ importers:
         specifier: 3.1.0
         version: 3.1.0
       '@playwright/test':
-        specifier: 1.65.2
-        version: 1.65.2
+        specifier: 1.66.0
+        version: 1.66.0
       '@types/node':
         specifier: 22.20.1
         version: 22.20.1
@@ -1063,8 +1063,8 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@playwright/test@1.65.2':
-    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
+  '@playwright/test@1.66.0':
+    resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2265,13 +2265,13 @@ packages:
     resolution: {integrity: sha512-udgsAY+fTnvv7kI7aaxbqwWNb0AHiB0qBO89PZKPkoTmGOgdbrHDKD+0B2X4uTfJ/FT1R09r9gTsjUjNJotuog==}
     engines: {node: '>=0.10.0'}
 
-  playwright-core@1.65.2:
-    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.2:
-    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3234,9 +3234,9 @@ snapshots:
       '@parcel/watcher-win32-x64': 2.6.0
     optional: true
 
-  '@playwright/test@1.65.2':
+  '@playwright/test@1.66.0':
     dependencies:
-      playwright: 1.65.2
+      playwright: 1.66.0
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
@@ -4487,11 +4487,11 @@ snapshots:
 
   pify@2.3.0: {}
 
-  playwright-core@1.65.2(patch_hash=64c69a1a663cc4a178f825f44587cb98b4485e469dae2c79203588ceed669ae4): {}
+  playwright-core@1.66.0(patch_hash=6397d31b8806d7ae1be051aa4491987acf1730735bc81e595e90359c31c3088e): {}
 
-  playwright@1.65.2:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.2(patch_hash=64c69a1a663cc4a178f825f44587cb98b4485e469dae2c79203588ceed669ae4)
+      playwright-core: 1.66.0(patch_hash=6397d31b8806d7ae1be051aa4491987acf1730735bc81e595e90359c31c3088e)
 
   postcss-cli@12.0.0(jiti@2.7.0)(postcss@8.5.34)(yaml@2.9.0):
     dependencies:
