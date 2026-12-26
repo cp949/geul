@@ -35,4 +35,8 @@ The workspace patches three third-party packages. Only `micromark-extension-gfm-
 
 Transitive dependencies do not appear in the direct dependency table above, so `pnpm check:licenses` audits their licenses but does not record the patch on their own — this section is the record for both transitive and direct patched dependencies.
 
+## Release tooling
+
+`@changesets/cli` and its helpers resolve `semver@7.8.6` (ISC) as a transitive development dependency. `pnpm audit` covers this dependency. The update fixes [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6).
+
 This inventory and automated allowlist are engineering controls only. They do not replace legal review, license-text distribution checks, or approval for a production release.
