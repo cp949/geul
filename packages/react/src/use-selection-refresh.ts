@@ -16,6 +16,8 @@ type UseSelectionRefreshOptions = {
    * 구독하고 싶을 때 쓴다(Issue #235).
    */
   enabled?: boolean;
+  /** 에디터 안에서 이미지 등이 로드되어 앵커가 움직일 때도 다시 잰다. */
+  refreshOnLoad?: boolean;
 };
 
 /**
@@ -40,6 +42,7 @@ export const useSelectionRefresh = ({
   element,
   onUpdate,
   enabled = true,
+  refreshOnLoad = false,
 }: UseSelectionRefreshOptions): void => {
   useEffect(() => {
     if (!enabled) return;
@@ -50,6 +53,8 @@ export const useSelectionRefresh = ({
     ownerDocument?.addEventListener("keyup", onUpdate);
     ownerWindow?.addEventListener("scroll", onUpdate, true);
     ownerWindow?.addEventListener("resize", onUpdate);
+    // load는 버블링하지 않으므로 에디터에서 캡처한다.
+    if (refreshOnLoad) element?.addEventListener("load", onUpdate, true);
     onUpdate();
     return () => {
       ownerDocument?.removeEventListener("selectionchange", onUpdate);
@@ -57,6 +62,7 @@ export const useSelectionRefresh = ({
       ownerDocument?.removeEventListener("keyup", onUpdate);
       ownerWindow?.removeEventListener("scroll", onUpdate, true);
       ownerWindow?.removeEventListener("resize", onUpdate);
+      if (refreshOnLoad) element?.removeEventListener("load", onUpdate, true);
     };
-  }, [element, onUpdate, enabled]);
+  }, [element, onUpdate, enabled, refreshOnLoad]);
 };

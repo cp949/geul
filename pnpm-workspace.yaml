@@ -33,7 +33,8 @@ packageExtensions:
         optional: true
 patchedDependencies:
   micromark-extension-gfm-table@2.1.1: patches/micromark-extension-gfm-table@2.1.1.patch
-  playwright-core@1.66.0: patches/playwright-core@1.66.0.patch
+  playwright-core@1.66.1: patches/playwright-core@1.66.1.patch
+  vitest@5.1.2: patches/vitest@5.1.2.patch
 # 전이 의존성 override. pnpm audit 권고 대응과 라이브러리 결함 대응(mdast-util-to-markdown)을 함께 둔다.
 # 취약하거나 결함이 있는 범위만 고친 버전으로 올린다.
 # 선택자가 그 범위만 잡으므로 상위 패키지가 고친 버전을 내면 override가 필요 없어진다.
@@ -56,3 +57,5 @@ overrides:
   # 단위 하나를 읽는다. 앞이 빈 text 노드면 `&#xNAN;`, 이모지면 깨진 서로게이트가 나온다(#394).
   # 2.2.0이 attention 처리를 다시 써서 고친다.
   'mdast-util-to-markdown@<2.2.0': 2.2.0
+minimumReleaseAgeExclude:
+  - prosemirror-highlight@0.18.2

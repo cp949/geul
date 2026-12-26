@@ -509,10 +509,14 @@ const CAPTIONED_IMAGE_URL =
   "https://example.com/dir/hidden-overlays-caption.png";
 
 /** caption을 가진 image와 codeBlock을 접힌 toggle 안에 둔 문서를 싣는다. */
-const loadCaptionedChildren = async (page: Page) => {
-  await page.route(CAPTIONED_IMAGE_URL, (route) =>
-    route.fulfill({ path: "e2e/fixtures/resize-photo.png" }),
-  );
+const loadCaptionedChildren = async (
+  page: Page,
+  imageReady?: Promise<void>,
+) => {
+  await page.route(CAPTIONED_IMAGE_URL, async (route) => {
+    await imageReady;
+    await route.fulfill({ path: "e2e/fixtures/resize-photo.png" });
+  });
   return loadBlocks(page, [
     collapsedToggle("t1", [
       {
@@ -530,7 +534,11 @@ const loadCaptionedChildren = async (page: Page) => {
 test("접힌 toggle 안 image·codeBlock의 caption 오버레이가 보이지 않고 펼치면 블록 곁에 나타난다(#288)", async ({
   page,
 }) => {
-  const { editable } = await loadCaptionedChildren(page);
+  let releaseImage!: () => void;
+  const imageReady = new Promise<void>((resolve) => {
+    releaseImage = resolve;
+  });
+  const { editable } = await loadCaptionedChildren(page, imageReady);
   await yieldFrame(page);
   const imageCaption = page.locator(".geul-media-caption");
   const codeCaption = page.locator(".geul-code-block-caption");
@@ -541,22 +549,25 @@ test("접힌 toggle 안 image·codeBlock의 caption 오버레이가 보이지 �
   await expandToggle(editable, "t1");
   await expect(imageCaption, "펼친 image caption").toBeVisible();
   await expect(codeCaption, "펼친 codeBlock caption").toBeVisible();
-  // 오버레이가 뷰포트 구석이 아니라 각자 블록 곁에 있다.
-  const image = await blockOf(editable, "im").locator("img").boundingBox();
-  const imageCaptionBox = await imageCaption.boundingBox();
+  const image = blockOf(editable, "im").locator("img");
+
+  // 캡션이 먼저 그려진 뒤 이미지 크기가 바뀌어도 위치를 다시 잰다.
+  releaseImage();
+  await image.evaluate((img: HTMLImageElement) => img.decode());
+  await expect
+    .poll(async () => {
+      const imageBox = await image.boundingBox();
+      const captionBox = await imageCaption.boundingBox();
+      if (imageBox === null || captionBox === null) return Infinity;
+      return Math.abs(captionBox.y - (imageBox.y + imageBox.height));
+    })
+    .toBeLessThan(4);
+
   const code = await blockOf(editable, "cb").boundingBox();
   const codeCaptionBox = await codeCaption.boundingBox();
-  if (
-    image === null ||
-    imageCaptionBox === null ||
-    code === null ||
-    codeCaptionBox === null
-  ) {
+  if (code === null || codeCaptionBox === null) {
     throw new Error("bounding box 없음");
   }
-  expect(Math.abs(imageCaptionBox.y - (image.y + image.height))).toBeLessThan(
-    4,
-  );
   expect(
     Math.abs(codeCaptionBox.y + codeCaptionBox.height - code.y),
   ).toBeLessThan(16);

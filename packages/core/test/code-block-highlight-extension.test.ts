@@ -16,13 +16,11 @@ import {
   mountTiptapEditor,
 } from "./editor-controller-support.js";
 
-/**
- * 우리 어댑터의 `.then` → prosemirror-highlight의 `.then` → `refresh()`
- * dispatch로 이어지는 다단 promise 체인을 macrotask 경계까지 밀어
- * 확정적으로 flush한다(단순 `await Promise.resolve()` 반복보다 안전).
- */
-const flushMicrotasks = (): Promise<void> =>
-  new Promise((resolve) => setTimeout(resolve, 0));
+// Promise 처리가 끝나면 prosemirror-highlight가 다음 프레임에 다시 그린다.
+const flushHighlightRefresh = async (): Promise<void> => {
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+};
 
 describe("syntaxHighlighter", () => {
   it("동기 함수를 연결하면 지정한 오프셋 범위에 강조 span이 렌더된다", () => {
@@ -36,6 +34,33 @@ describe("syntaxHighlighter", () => {
 
     const span = editable.querySelector("code span.tok-keyword");
     expect(span?.textContent).toBe("const");
+  });
+
+  it("한 트랜잭션의 여러 단계로 코드가 바뀌면 최종 내용에 강조를 반영한다", () => {
+    const editor = createEditor({
+      initialDocument: documentOf(
+        codeBlockBlock("cb-1", "t x = 1;", "typescript"),
+      ),
+      syntaxHighlighter: ({ source }) =>
+        source.startsWith("let")
+          ? [{ from: 0, to: 3, className: "tok-keyword" }]
+          : [],
+    });
+    const { editable, tiptap } = mountTiptapEditor(editor);
+    let codeStart = -1;
+    tiptap.state.doc.descendants((node, pos) => {
+      if (node.type.name === "codeBlock") codeStart = pos + 1;
+    });
+    expect(codeStart).toBeGreaterThan(0);
+
+    tiptap.view.dispatch(
+      tiptap.state.tr.insertText("l", codeStart).insertText("e", codeStart + 1),
+    );
+
+    expect(editable.querySelector("code")?.textContent).toBe("let x = 1;");
+    expect(editable.querySelector("code .tok-keyword")?.textContent).toBe(
+      "let",
+    );
   });
 
   it("연결하지 않으면 강조 span 없이 plain text로 렌더된다", () => {
@@ -62,7 +87,7 @@ describe("syntaxHighlighter", () => {
 
     expect(editable.querySelector("code span.tok-keyword")).toBeNull();
 
-    await flushMicrotasks();
+    await flushHighlightRefresh();
 
     const span = editable.querySelector("code span.tok-keyword");
     expect(span?.textContent).toBe("const");
@@ -124,7 +149,7 @@ describe("syntaxHighlighter", () => {
 
     // 이제서야 오래된(첫 호출, "const x = 1;" 대상) Promise를 resolve한다.
     resolveStale([{ from: 0, to: 3, className: "tok-stale" }]);
-    await flushMicrotasks();
+    await flushHighlightRefresh();
 
     expect(editable.querySelector("code span.tok-stale")).toBeNull();
     expect(editable.querySelector("code")?.textContent).toBe("let y = 2;");
@@ -180,7 +205,7 @@ describe("syntaxHighlighter", () => {
     });
     const { editable } = mountTiptapEditor(editor);
 
-    await flushMicrotasks();
+    await flushHighlightRefresh();
 
     expect(editable.querySelector("code span")).toBeNull();
     expect(editable.querySelector("code")?.textContent).toBe("const x = 1;");

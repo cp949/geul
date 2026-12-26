@@ -101,7 +101,7 @@ export const CodeBlockCaptions = () => {
   const [, setTick] = useState(0);
 
   const refresh = useCallback(() => setTick((tick) => tick + 1), []);
-  useSelectionRefresh({ element, onUpdate: refresh });
+  useSelectionRefresh({ element, onUpdate: refresh, refreshOnLoad: true });
   // 호스트 API의 접힘·삭제는 DOM 이벤트 없이 보이는 인스턴스를 바꾼다. 목록이
   // 바뀔 때만 렌더해 아래 instances 수집이 숨은·삭제된 블록을 거르게 한다
   // (Issue #288).

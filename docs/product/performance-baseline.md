@@ -417,3 +417,24 @@ Playwright 1.66.0, headless Chromium 160.0.8195.19, worker 1개를 사용했다.
 
 Composite 예제의 샘플 문서 끝에서 입력 시간을 쟀다. 코드 블록 안의
 입력이나 비동기 강조 완료 시간은 측정 범위에 포함되지 않는다.
+
+## `prosemirror-highlight` 0.18.2 업데이트 후 측정
+
+2026-12-27, Playwright 1.66.1과 headless Chromium 161.0.8219.4에서
+`pnpm test:e2e:perf e2e/typing-performance.spec.ts`를 worker 1개로 단독
+실행했다. Composite 예제에서 워밍업 20키 뒤 100키를 입력했다.
+
+| 구간 | 중앙값(ms) | p90(ms) | 최댓값(ms) |
+| --- | --- | --- | --- |
+| keydown → 첫 프레임 | 16.7 | 16.8 | 17.3 |
+| keydown → 두 번째 프레임 | 32.2 | 32.4 | 34.0 |
+
+`pnpm test:e2e:perf` 전체 실행에서는 10,000셀 표 붙여넣기·선택·undo의
+중앙값이 각각 354.3ms, 31.7ms, 15.8ms였다. 표 로드 검사는 측정 시작
+전 Save JSON으로 fixture를 준비하거나 데모로 다시 이동하는 단계에서
+120초 제한에 걸렸다. 전체 실행은 중단하고 타이핑 검사를 따로 실행했다.
+
+변경 전 `2abeebcd`의 앱과 Chromium 161을 유지한 교차 확인에서
+Playwright 1.66.0으로는 로드 검사가 완료됐고, 1.66.1에서는 Save JSON
+직후 textarea 값을 읽다가 같은 제한에 걸렸다. 교차 확인은 완료 여부만
+비교했으며 로드 지연의 변경 전후 수치로 사용하지 않는다.

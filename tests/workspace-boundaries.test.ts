@@ -110,7 +110,7 @@ const allowedDependencies = {
       "@tiptap/core": "3.35.3",
       "@tiptap/pm": "3.35.3",
       "@tiptap/starter-kit": "3.35.3",
-      "prosemirror-highlight": "0.17.0",
+      "prosemirror-highlight": "0.18.2",
     },
     devDependencies: { "@types/node": "22.20.8" },
     peerDependencies: {},
